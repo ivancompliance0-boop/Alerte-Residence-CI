@@ -1,0 +1,266 @@
+import { Injectable, UnauthorizedException, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { DataSource } from 'typeorm';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
+import { User, RefreshToken, PasswordResetToken, Organization } from '../../database/entities';
+import { UserRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto } from '@alerte-residence/shared';
+import { AuditService } from '../audit/audit.service';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private dataSource: DataSource,
+    private jwtService: JwtService,
+    private auditService: AuditService,
+  ) {}
+
+  async register(dto: RegisterDto, ipAddress?: string) {
+    const userRepo = this.dataSource.getRepository(User);
+    const orgRepo = this.dataSource.getRepository(Organization);
+
+    const existing = await userRepo.findOne({ where: { email: dto.email.toLowerCase().trim() } });
+    if (existing) {
+      throw new ConflictException('Un compte existe déjà avec cette adresse email.');
+    }
+
+    let organizationId: string | null = null;
+    if (dto.organizationName && dto.role === UserRole.ORG_MEMBER) {
+      let org = await orgRepo.findOne({ where: { name: dto.organizationName } });
+      if (!org) {
+        org = await orgRepo.save(
+          orgRepo.create({
+            name: dto.organizationName,
+            sector: 'Gestion Immobilière & Copropriété',
+            type: 'syndic',
+            commune: dto.commune || 'Cocody',
+            contactEmail: dto.email.toLowerCase().trim(),
+            contactPhone: dto.phone,
+          }),
+        );
+      }
+      organizationId = org.id;
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const user = await userRepo.save(
+      userRepo.create({
+        email: dto.email.toLowerCase().trim(),
+        passwordHash,
+        fullName: dto.fullName.trim(),
+        phone: dto.phone,
+        role: dto.role || UserRole.CITIZEN,
+        commune: dto.commune,
+        residenceName: dto.residenceName,
+        organizationId,
+      }),
+    );
+
+    await this.auditService.log({
+      action: 'USER_REGISTERED',
+      entityName: 'User',
+      entityId: user.id,
+      userId: user.id,
+      userEmail: user.email,
+      userRole: user.role,
+      ipAddress,
+    });
+
+    const tokens = await this.generateTokens(user, ipAddress);
+    return {
+      user: this.sanitizeUser(user),
+      ...tokens,
+    };
+  }
+
+  async login(dto: LoginDto, userAgent?: string, ipAddress?: string) {
+    const userRepo = this.dataSource.getRepository(User);
+    const user = await userRepo.findOne({
+      where: { email: dto.email.toLowerCase().trim() },
+      relations: ['organization'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Identifiants incorrects.');
+    }
+
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const minutesLeft = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
+      throw new UnauthorizedException(
+        `Compte temporairement verrouillé pour des raisons de sécurité. Réessayez dans ${minutesLeft} minute(s).`,
+      );
+    }
+
+    const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
+    if (!isMatch) {
+      user.failedLoginAttempts += 1;
+      if (user.failedLoginAttempts >= 5) {
+        user.lockedUntil = new Date(Date.now() + 15 * 60 * 1000); // Verrouillage 15 min
+        user.failedLoginAttempts = 0;
+      }
+      await userRepo.save(user);
+      throw new UnauthorizedException('Identifiants incorrects.');
+    }
+
+    // Réinitialiser les échecs
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    await userRepo.save(user);
+
+    await this.auditService.log({
+      action: 'USER_LOGIN',
+      entityName: 'User',
+      entityId: user.id,
+      userId: user.id,
+      userEmail: user.email,
+      userRole: user.role,
+      ipAddress,
+    });
+
+    const tokens = await this.generateTokens(user, ipAddress, userAgent);
+    return {
+      user: this.sanitizeUser(user),
+      ...tokens,
+    };
+  }
+
+  async refreshTokens(refreshTokenRaw: string, userAgent?: string, ipAddress?: string) {
+    const tokenRepo = this.dataSource.getRepository(RefreshToken);
+    const userRepo = this.dataSource.getRepository(User);
+
+    const tokenHash = this.hashToken(refreshTokenRaw);
+    const savedToken = await tokenRepo.findOne({
+      where: { tokenHash, isRevoked: false },
+      relations: ['user', 'user.organization'],
+    });
+
+    if (!savedToken || savedToken.expiresAt < new Date()) {
+      throw new UnauthorizedException('Jeton d\'actualisation invalide ou expiré.');
+    }
+
+    // Révocation de l'ancien jeton (Rotation)
+    savedToken.isRevoked = true;
+    await tokenRepo.save(savedToken);
+
+    const user = savedToken.user;
+    const newTokens = await this.generateTokens(user, ipAddress, userAgent);
+
+    return {
+      user: this.sanitizeUser(user),
+      ...newTokens,
+    };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto, ipAddress?: string) {
+    const userRepo = this.dataSource.getRepository(User);
+    const tokenRepo = this.dataSource.getRepository(PasswordResetToken);
+
+    const user = await userRepo.findOne({ where: { email: dto.email.toLowerCase().trim() } });
+    if (!user) {
+      // Retour silencieux pour éviter l'énumération d'adresses email
+      return { message: 'Si cette adresse existe, un lien de réinitialisation vous a été envoyé.' };
+    }
+
+    const resetTokenRaw = crypto.randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(resetTokenRaw);
+
+    await tokenRepo.save(
+      tokenRepo.create({
+        tokenHash,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 heure
+      }),
+    );
+
+    // En environnement de dev/test, nous journalisons le jeton pour faciliter les tests
+    console.log(`[AUTH] Password reset token for ${user.email}: ${resetTokenRaw}`);
+
+    return {
+      message: 'Si cette adresse existe, un lien de réinitialisation vous a été envoyé.',
+      // En dev seulement pour faciliter la recette
+      ...(process.env.NODE_ENV !== 'production' ? { devResetToken: resetTokenRaw } : {}),
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto, ipAddress?: string) {
+    const tokenRepo = this.dataSource.getRepository(PasswordResetToken);
+    const userRepo = this.dataSource.getRepository(User);
+    const refreshRepo = this.dataSource.getRepository(RefreshToken);
+
+    const tokenHash = this.hashToken(dto.token);
+    const savedToken = await tokenRepo.findOne({
+      where: { tokenHash, isUsed: false },
+      relations: ['user'],
+    });
+
+    if (!savedToken || savedToken.expiresAt < new Date()) {
+      throw new BadRequestException('Jeton de réinitialisation invalide ou expiré.');
+    }
+
+    const user = savedToken.user;
+    user.passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    await userRepo.save(user);
+
+    savedToken.isUsed = true;
+    await tokenRepo.save(savedToken);
+
+    // Révoquer toutes les sessions existantes
+    await refreshRepo.update({ userId: user.id }, { isRevoked: true });
+
+    await this.auditService.log({
+      action: 'PASSWORD_RESET_SUCCESS',
+      entityName: 'User',
+      entityId: user.id,
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress,
+    });
+
+    return { message: 'Votre mot de passe a été mis à jour avec succès.' };
+  }
+
+  private async generateTokens(user: User, ipAddress?: string, userAgent?: string) {
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      fullName: user.fullName,
+      organizationId: user.organizationId,
+    };
+
+    const accessToken = this.jwtService.sign(payload, {
+      expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
+    });
+
+    const refreshTokenRaw = crypto.randomBytes(40).toString('hex');
+    const tokenHash = this.hashToken(refreshTokenRaw);
+
+    const tokenRepo = this.dataSource.getRepository(RefreshToken);
+    await tokenRepo.save(
+      tokenRepo.create({
+        tokenHash,
+        userId: user.id,
+        userAgent,
+        ipAddress,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 jours
+      }),
+    );
+
+    return {
+      accessToken,
+      refreshToken: refreshTokenRaw,
+      expiresIn: 900, // 15 min en secondes
+    };
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private sanitizeUser(user: User) {
+    const { passwordHash, failedLoginAttempts, lockedUntil, ...rest } = user;
+    return rest;
+  }
+}

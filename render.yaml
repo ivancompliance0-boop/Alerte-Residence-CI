@@ -1,0 +1,62 @@
+services:
+  - type: web
+    name: alerte-residence-api
+    runtime: docker
+    dockerfilePath: apps/api/Dockerfile
+    dockerContext: .
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: "15m"
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: "30d"
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: eu-central-1
+      - key: S3_BUCKET
+        value: alerte-attachments
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: PAYMENT_DRIVER
+        value: mock
+      - key: ALLOW_MOCK_PAYMENTS
+        value: "true"
+      - key: CINETPAY_API_KEY
+        sync: false
+      - key: CINETPAY_SITE_ID
+        sync: false
+      - key: CINETPAY_WEBHOOK_SECRET
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: PAYMENT_RETURN_URL
+        sync: false
+      - key: PAYMENT_NOTIFY_URL
+        sync: false
+      - key: NOTIFICATION_DRIVER
+        value: console

@@ -1,0 +1,24 @@
+{
+  "name": "alerte-residence-ci",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plateforme citoyenne et résidentielle ivoirienne de signalement géolocalisé d'incidents (offline-first PWA)",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "pnpm --filter @alerte-residence/shared build && pnpm --filter @alerte-residence/api build && pnpm --filter @alerte-residence/web build",
+    "dev": "pnpm --parallel dev",
+    "dev:api": "pnpm --filter @alerte-residence/api dev",
+    "dev:web": "pnpm --filter @alerte-residence/web dev",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @alerte-residence/api migration:run",
+    "db:seed": "pnpm --filter @alerte-residence/api seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
+  }
+}

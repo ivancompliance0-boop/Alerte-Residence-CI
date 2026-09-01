@@ -1,0 +1,53 @@
+import 'reflect-metadata';
+import { DataSource, DataSourceOptions } from 'typeorm';
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+import {
+  User,
+  Organization,
+  Report,
+  Attachment,
+  StatusHistory,
+  Category,
+  Subscription,
+  Payment,
+  IdempotencyKey,
+  RefreshToken,
+  PasswordResetToken,
+  Notification,
+  AuditLog,
+} from './entities';
+
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+dotenv.config();
+
+const isProduction = process.env.NODE_ENV === 'production';
+const databaseUrl = process.env.DATABASE_URL || 'postgresql://alerte_user:alerte_secret_2026@localhost:5432/alerte_residence_db';
+const useSsl = process.env.DATABASE_SSL === 'true';
+
+export const dataSourceOptions: DataSourceOptions = {
+  type: 'postgres',
+  url: databaseUrl,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  entities: [
+    User,
+    Organization,
+    Report,
+    Attachment,
+    StatusHistory,
+    Category,
+    Subscription,
+    Payment,
+    IdempotencyKey,
+    RefreshToken,
+    PasswordResetToken,
+    Notification,
+    AuditLog,
+  ],
+  migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
+  synchronize: false, // Toujours utiliser les migrations
+  logging: !isProduction ? ['error', 'warn'] : ['error'],
+};
+
+export const AppDataSource = new DataSource(dataSourceOptions);
+export default AppDataSource;
