@@ -1,9 +1,8 @@
 #!/bin/sh
 set -e
 
-echo "==> Starting Alerte Residence 360 API..."
+echo "==> Starting Alerte Residence 360 API on Render..."
 
-# Localiser le point d'entrée compilé main.js
 if [ -f "/app/apps/api/dist/apps/api/src/main.js" ]; then
     ENTRY="/app/apps/api/dist/apps/api/src/main.js"
 elif [ -f "/app/apps/api/dist/src/main.js" ]; then
@@ -13,8 +12,9 @@ elif [ -f "/app/apps/api/dist/main.js" ]; then
 elif [ -f "/app/dist/main.js" ]; then
     ENTRY="/app/dist/main.js"
 else
-    ENTRY=$(find /app -name "main.js" 2>/dev/null | head -n 1)
+    ENTRY=$(find /app/apps/api/dist -name "main.js" 2>/dev/null | head -n 1)
 fi
 
-echo "==> Executing: node $ENTRY"
+echo "==> Launching API server from: $ENTRY"
+cd /app
 exec node "$ENTRY"
