@@ -51,12 +51,12 @@ export function SiteHeader() {
               <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-slate-900 via-brand-900 to-brand-700 dark:from-white dark:via-brand-200 dark:to-brand-400 bg-clip-text text-transparent">
                 Alerte Résidence
               </span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-ivory-100 text-ivory-800 dark:bg-ivory-950/80 dark:text-ivory-300 border border-ivory-300 dark:border-ivory-800">
-                CI
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-brand-100 text-brand-800 dark:bg-brand-950/80 dark:text-brand-300 border border-brand-300 dark:border-brand-800">
+                360 CI
               </span>
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">
-              Vigilance & gestion citoyenne
+              Résidences meublées &amp; gestion locative
             </p>
           </div>
         </Link>

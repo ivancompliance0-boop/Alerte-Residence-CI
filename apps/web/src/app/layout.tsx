@@ -6,9 +6,9 @@ import { SiteFooter } from '../components/SiteFooter';
 import { OfflineBanner } from '../components/OfflineBanner';
 
 export const metadata: Metadata = {
-  title: 'Alerte Résidence CI — Vigilance & Signalement Citoyen en Côte d\'Ivoire',
+  title: 'Alerte Résidence 360 — Résidences Meublées & Gestion Locative en Côte d\'Ivoire',
   description:
-    'Plateforme citoyenne et résidentielle ivoirienne de signalement géolocalisé d\'anomalies (eau, électricité, voirie, syndic). Fonctionne 100% hors connexion avec synchronisation automatique.',
+    'Alerte résidence 360 : trouvez, comparez et réservez en toute confiance votre séjour idéal à Abidjan et en Côte d\'Ivoire. Solution SaaS pour propriétaires et gérants de résidences.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/favicon.ico',

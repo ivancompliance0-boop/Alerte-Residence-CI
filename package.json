@@ -1,8 +1,8 @@
 {
-  "name": "alerte-residence-ci",
+  "name": "alerte-residence-360",
   "version": "1.0.0",
   "private": true,
-  "description": "Plateforme citoyenne et résidentielle ivoirienne de signalement géolocalisé d'incidents (offline-first PWA)",
+  "description": "Plateforme Marketplace & SaaS de réservation et gestion de résidences meublées en Côte d'Ivoire",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "build": "pnpm --filter @alerte-residence/shared build && pnpm --filter @alerte-residence/api build && pnpm --filter @alerte-residence/web build",
