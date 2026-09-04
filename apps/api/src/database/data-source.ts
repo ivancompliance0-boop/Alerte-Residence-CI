@@ -23,12 +23,16 @@ dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
 const databaseUrl = process.env.DATABASE_URL || 'postgresql://alerte_user:alerte_secret_2026@localhost:5432/alerte_residence_db';
-const useSsl = process.env.DATABASE_SSL === 'true';
+const useSsl = process.env.DATABASE_SSL === 'true' || databaseUrl.includes('supabase') || databaseUrl.includes('render.com') || databaseUrl.includes('neon.tech');
 
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
   url: databaseUrl,
   ssl: useSsl ? { rejectUnauthorized: false } : false,
+  extra: {
+    connectionTimeoutMillis: 15000,
+    query_timeout: 15000,
+  },
   entities: [
     User,
     Organization,

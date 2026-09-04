@@ -12,6 +12,14 @@ async function bootstrap() {
   const port = process.env.PORT || 3001;
   const webOrigin = process.env.WEB_ORIGIN || 'http://localhost:3000';
 
+  const dbUrl = process.env.DATABASE_URL || '';
+  if (dbUrl) {
+    const maskedUrl = dbUrl.replace(/:([^:@]+)@/, ':****@');
+    logger.log(`📦 Database configured: ${maskedUrl}`);
+  } else {
+    logger.warn('⚠️ No DATABASE_URL provided, falling back to local postgres default');
+  }
+
   // Autoriser CORS pour le frontend Next.js et origines de dev
   const allowedOrigins = [
     webOrigin,
