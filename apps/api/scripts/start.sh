@@ -1,8 +1,20 @@
 #!/bin/sh
 set -e
 
-echo "==> Running database migrations..."
-node ./node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js || true
+echo "==> Starting Alerte Residence 360 API..."
 
-echo "==> Starting API server..."
-node dist/main.js
+# Localiser le point d'entrée compilé main.js
+if [ -f "/app/apps/api/dist/apps/api/src/main.js" ]; then
+    ENTRY="/app/apps/api/dist/apps/api/src/main.js"
+elif [ -f "/app/apps/api/dist/src/main.js" ]; then
+    ENTRY="/app/apps/api/dist/src/main.js"
+elif [ -f "/app/apps/api/dist/main.js" ]; then
+    ENTRY="/app/apps/api/dist/main.js"
+elif [ -f "/app/dist/main.js" ]; then
+    ENTRY="/app/dist/main.js"
+else
+    ENTRY=$(find /app -name "main.js" 2>/dev/null | head -n 1)
+fi
+
+echo "==> Executing: node $ENTRY"
+exec node "$ENTRY"

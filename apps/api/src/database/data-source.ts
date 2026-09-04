@@ -45,7 +45,8 @@ export const dataSourceOptions: DataSourceOptions = {
     AuditLog,
   ],
   migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
-  synchronize: false, // Toujours utiliser les migrations
+  migrationsRun: true, // Applique automatiquement les migrations au démarrage
+  synchronize: false,
   logging: !isProduction ? ['error', 'warn'] : ['error'],
 };
 
