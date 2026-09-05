@@ -1,0 +1,316 @@
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { Property, PropertyPhoto, Booking } from '../../database/entities';
+import {
+  CreatePropertyDto,
+  UpdatePropertyDto,
+  SearchPropertiesQueryDto,
+  PropertyStatus,
+  BookingStatus,
+  UserRole,
+} from '@alerte-residence/shared';
+import { StorageService } from '../storage/storage.service';
+
+@Injectable()
+export class PropertiesService {
+  constructor(
+    private dataSource: DataSource,
+    private storageService: StorageService,
+  ) {}
+
+  async create(dto: CreatePropertyDto, user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+
+    const { latitude, longitude } = dto.location;
+    const locationGeoJson = { type: 'Point', coordinates: [longitude, latitude] };
+
+    const property = propertyRepo.create({
+      title: dto.title.trim(),
+      description: dto.description.trim(),
+      type: dto.type,
+      status: PropertyStatus.DRAFT,
+      location: locationGeoJson as any,
+      addressDetails: dto.addressDetails,
+      commune: dto.commune,
+      bedrooms: dto.bedrooms,
+      bathrooms: dto.bathrooms,
+      maxGuests: dto.maxGuests,
+      amenities: dto.amenities || [],
+      pricePerNightCfa: dto.pricePerNightCfa,
+      cleaningFeeCfa: dto.cleaningFeeCfa,
+      minStayNights: dto.minStayNights,
+      ownerId: user.id,
+      organizationId: user.organizationId || null,
+    });
+
+    const saved = await propertyRepo.save(property);
+    return this.findById(saved.id);
+  }
+
+  async update(id: string, dto: UpdatePropertyDto, user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const property = await this.getOwnedProperty(id, user);
+
+    if (dto.title !== undefined) property.title = dto.title.trim();
+    if (dto.description !== undefined) property.description = dto.description.trim();
+    if (dto.type !== undefined) property.type = dto.type;
+    if (dto.addressDetails !== undefined) property.addressDetails = dto.addressDetails;
+    if (dto.commune !== undefined) property.commune = dto.commune;
+    if (dto.bedrooms !== undefined) property.bedrooms = dto.bedrooms;
+    if (dto.bathrooms !== undefined) property.bathrooms = dto.bathrooms;
+    if (dto.maxGuests !== undefined) property.maxGuests = dto.maxGuests;
+    if (dto.amenities !== undefined) property.amenities = dto.amenities;
+    if (dto.pricePerNightCfa !== undefined) property.pricePerNightCfa = dto.pricePerNightCfa;
+    if (dto.cleaningFeeCfa !== undefined) property.cleaningFeeCfa = dto.cleaningFeeCfa;
+    if (dto.minStayNights !== undefined) property.minStayNights = dto.minStayNights;
+    if (dto.location !== undefined) {
+      const { latitude, longitude } = dto.location;
+      property.location = { type: 'Point', coordinates: [longitude, latitude] } as any;
+    }
+
+    await propertyRepo.save(property);
+    return this.findById(id);
+  }
+
+  async publish(id: string, user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const property = await this.getOwnedProperty(id, user);
+
+    if (!property.photos || property.photos.length === 0) {
+      throw new BadRequestException('Ajoutez au moins une photo avant de publier votre annonce.');
+    }
+
+    property.status = PropertyStatus.PUBLISHED;
+    await propertyRepo.save(property);
+    return this.findById(id);
+  }
+
+  async unpublish(id: string, user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const property = await this.getOwnedProperty(id, user);
+    property.status = PropertyStatus.SUSPENDED;
+    await propertyRepo.save(property);
+    return this.findById(id);
+  }
+
+  async addPhoto(id: string, file: Express.Multer.File, user: any) {
+    const photoRepo = this.dataSource.getRepository(PropertyPhoto);
+    const property = await this.getOwnedProperty(id, user);
+
+    const uploaded = await this.storageService.uploadFile(file);
+    const photo = await photoRepo.save(
+      photoRepo.create({
+        propertyId: property.id,
+        url: uploaded.url,
+        thumbnailUrl: null,
+        filename: file.originalname,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        displayOrder: property.photos?.length || 0,
+      }),
+    );
+
+    return photo;
+  }
+
+  async myProperties(user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const query = propertyRepo.createQueryBuilder('p').leftJoinAndSelect('p.photos', 'photos');
+
+    if (user.role === UserRole.AGENCY_STAFF && user.organizationId) {
+      query.where('p.organizationId = :orgId', { orgId: user.organizationId });
+    } else {
+      query.where('p.ownerId = :ownerId', { ownerId: user.id });
+    }
+
+    query.orderBy('p.createdAt', 'DESC');
+    const properties = await query.getMany();
+    return Promise.all(properties.map((p) => this.formatPropertyResponse(p)));
+  }
+
+  async search(filters: SearchPropertiesQueryDto) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const query = propertyRepo
+      .createQueryBuilder('p')
+      .leftJoinAndSelect('p.photos', 'photos')
+      .where('p.status = :status', { status: PropertyStatus.PUBLISHED });
+
+    if (filters.commune) {
+      query.andWhere('LOWER(p.commune) = LOWER(:commune)', { commune: filters.commune });
+    }
+
+    if (filters.type) {
+      query.andWhere('p.type = :type', { type: filters.type });
+    }
+
+    if (filters.guests) {
+      query.andWhere('p.maxGuests >= :guests', { guests: filters.guests });
+    }
+
+    if (filters.minPrice !== undefined) {
+      query.andWhere('p.pricePerNightCfa >= :minPrice', { minPrice: filters.minPrice });
+    }
+
+    if (filters.maxPrice !== undefined) {
+      query.andWhere('p.pricePerNightCfa <= :maxPrice', { maxPrice: filters.maxPrice });
+    }
+
+    if (filters.bbox) {
+      const parts = filters.bbox.split(',').map((v) => parseFloat(v.trim()));
+      if (parts.length === 4 && !parts.some(isNaN)) {
+        const [minLng, minLat, maxLng, maxLat] = parts;
+        query.andWhere(
+          'p.location && ST_MakeEnvelope(:minLng, :minLat, :maxLng, :maxLat, 4326)',
+          { minLng, minLat, maxLng, maxLat },
+        );
+      }
+    }
+
+    // Exclusion des biens indisponibles sur la période demandée
+    if (filters.checkIn && filters.checkOut) {
+      query.andWhere(
+        `NOT EXISTS (
+          SELECT 1 FROM bookings b
+          WHERE b."propertyId" = p.id
+          AND b.status IN ('pending_payment', 'confirmed')
+          AND b."checkInDate" < :checkOut
+          AND b."checkOutDate" > :checkIn
+        )`,
+        { checkIn: filters.checkIn, checkOut: filters.checkOut },
+      );
+    }
+
+    query.orderBy('p.createdAt', 'DESC');
+    query.skip(skip).take(limit);
+
+    const [items, total] = await query.getManyAndCount();
+    const formatted = await Promise.all(items.map((p) => this.formatPropertyResponse(p)));
+
+    return {
+      items: formatted,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async findById(id: string) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const property = await propertyRepo
+      .createQueryBuilder('p')
+      .leftJoinAndSelect('p.photos', 'photos')
+      .leftJoinAndSelect('p.owner', 'owner')
+      .where('p.id = :id', { id })
+      .getOne();
+
+    if (!property) {
+      throw new NotFoundException('Annonce introuvable.');
+    }
+
+    return this.formatPropertyResponse(property);
+  }
+
+  /**
+   * Vérifie le chevauchement de dates sur un bien pour une plage donnée (utilisé par la recherche et la réservation)
+   */
+  async hasOverlappingBooking(propertyId: string, checkInDate: string, checkOutDate: string): Promise<boolean> {
+    const bookingRepo = this.dataSource.getRepository(Booking);
+    const overlap = await bookingRepo
+      .createQueryBuilder('b')
+      .where('b.propertyId = :propertyId', { propertyId })
+      .andWhere('b.status IN (:...activeStatuses)', {
+        activeStatuses: [BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED],
+      })
+      .andWhere('b.checkInDate < :checkOutDate', { checkOutDate })
+      .andWhere('b.checkOutDate > :checkInDate', { checkInDate })
+      .getOne();
+
+    return !!overlap;
+  }
+
+  private async getOwnedProperty(id: string, user: any): Promise<Property> {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const property = await propertyRepo.findOne({ where: { id }, relations: ['photos'] });
+    if (!property) {
+      throw new NotFoundException('Annonce introuvable.');
+    }
+
+    const isOwner = property.ownerId === user.id;
+    const isSameAgency = user.role === UserRole.AGENCY_STAFF && user.organizationId && property.organizationId === user.organizationId;
+    const isAdmin = user.role === UserRole.ADMIN;
+
+    if (!isOwner && !isSameAgency && !isAdmin) {
+      throw new ForbiddenException('Vous n\'êtes pas autorisé à gérer cette annonce.');
+    }
+
+    return property;
+  }
+
+  private async formatPropertyResponse(property: Property) {
+    let lat = 5.3484;
+    let lng = -4.0270;
+
+    if (property.location && typeof property.location === 'object' && (property.location as any).coordinates) {
+      const coords = (property.location as any).coordinates;
+      lng = coords[0];
+      lat = coords[1];
+    } else {
+      const propertyRepo = this.dataSource.getRepository(Property);
+      const raw = await propertyRepo
+        .createQueryBuilder('p')
+        .select('ST_AsGeoJSON(p.location)', 'geojson')
+        .where('p.id = :id', { id: property.id })
+        .getRawOne();
+      if (raw?.geojson) {
+        try {
+          const parsed = JSON.parse(raw.geojson);
+          lng = parsed.coordinates[0];
+          lat = parsed.coordinates[1];
+        } catch (e) {}
+      }
+    }
+
+    return {
+      id: property.id,
+      title: property.title,
+      description: property.description,
+      type: property.type,
+      status: property.status,
+      location: {
+        latitude: lat,
+        longitude: lng,
+        address: property.addressDetails,
+        commune: property.commune,
+      },
+      addressDetails: property.addressDetails,
+      commune: property.commune,
+      bedrooms: property.bedrooms,
+      bathrooms: property.bathrooms,
+      maxGuests: property.maxGuests,
+      amenities: property.amenities,
+      pricePerNightCfa: property.pricePerNightCfa,
+      cleaningFeeCfa: property.cleaningFeeCfa,
+      minStayNights: property.minStayNights,
+      trustScore: property.trustScore,
+      ownerId: property.ownerId,
+      organizationId: property.organizationId,
+      photos: (property.photos || [])
+        .sort((a, b) => a.displayOrder - b.displayOrder)
+        .map((photo) => ({
+          id: photo.id,
+          url: photo.url,
+          thumbnailUrl: photo.thumbnailUrl,
+          filename: photo.filename,
+          mimeType: photo.mimeType,
+          sizeBytes: photo.sizeBytes,
+        })),
+      createdAt: property.createdAt.toISOString(),
+      updatedAt: property.updatedAt.toISOString(),
+    };
+  }
+}

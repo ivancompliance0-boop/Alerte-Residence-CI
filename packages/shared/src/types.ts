@@ -1,4 +1,4 @@
-import { UserRole, ReportStatus, ReportSeverity, SyncStatus, CategoryCode, SubscriptionPlan, SubscriptionStatus, PaymentMethod, PaymentStatus } from './enums';
+import { UserRole, PropertyType, PropertyStatus, BookingStatus, SyncStatus, SubscriptionPlan } from './enums';
 
 export interface GeoLocation {
   latitude: number;
@@ -9,7 +9,7 @@ export interface GeoLocation {
   neighborhood?: string;
 }
 
-export interface AttachmentInfo {
+export interface PhotoInfo {
   id?: string;
   url: string;
   thumbnailUrl?: string;
@@ -18,34 +18,53 @@ export interface AttachmentInfo {
   sizeBytes: number;
 }
 
-export interface ReportItem {
+export interface PropertyItem {
   id: string;
-  clientId?: string;
+  ownerId: string;
   title: string;
   description: string;
-  category: CategoryCode | string;
-  severity: ReportSeverity;
-  status: ReportStatus;
+  type: PropertyType;
+  status: PropertyStatus;
   location: GeoLocation;
   addressDetails?: string;
-  commune?: string;
-  residenceName?: string;
-  attachments: AttachmentInfo[];
-  userId?: string;
+  commune: string;
+  bedrooms: number;
+  bathrooms: number;
+  maxGuests: number;
+  amenities: string[];
+  pricePerNightCfa: number;
+  cleaningFeeCfa: number;
+  minStayNights: number;
+  trustScore: number;
+  photos: PhotoInfo[];
   organizationId?: string;
-  assignedToUserId?: string;
-  suspectedDuplicate?: boolean;
-  duplicateOfReportId?: string;
-  rejectionReason?: string;
-  resolutionNotes?: string;
-  syncStatus?: SyncStatus;
-  submittedAt: string;
+  createdAt: string;
   updatedAt: string;
-  resolvedAt?: string;
-  closedAt?: string;
-  slaDeadline?: string;
-  slaEscalated?: boolean;
-  slaEscalationLevel?: number;
+}
+
+export interface BookingItem {
+  id: string;
+  clientId?: string;
+  propertyId: string;
+  property?: {
+    id: string;
+    title: string;
+    commune: string;
+    coverPhotoUrl?: string;
+  };
+  guestUserId: string;
+  checkInDate: string;
+  checkOutDate: string;
+  guestsCount: number;
+  nightsCount: number;
+  pricePerNightSnapshot: number;
+  cleaningFeeSnapshot: number;
+  totalAmountCfa: number;
+  status: BookingStatus;
+  cancellationReason?: string;
+  syncStatus?: SyncStatus;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UserProfile {
@@ -55,7 +74,6 @@ export interface UserProfile {
   phone?: string;
   role: UserRole;
   commune?: string;
-  residenceName?: string;
   organizationId?: string;
   premiumUntil?: string | null;
   createdAt: string;
@@ -66,7 +84,7 @@ export interface OrganizationInfo {
   id: string;
   name: string;
   sector: string;
-  type: 'syndic' | 'public_utility' | 'municipality' | 'private_service';
+  type: 'agency' | 'individual_owner';
   commune?: string;
   contactEmail: string;
   contactPhone?: string;
@@ -74,32 +92,19 @@ export interface OrganizationInfo {
   subscriptionPlan?: SubscriptionPlan;
 }
 
-export interface StatusHistoryEntry {
-  id: string;
-  reportId: string;
-  fromStatus?: ReportStatus;
-  toStatus: ReportStatus;
-  actorId?: string;
-  actorName?: string;
-  actorRole?: UserRole;
-  comment?: string;
-  createdAt: string;
-}
-
 export interface DashboardSummary {
-  totalReports: number;
-  pendingReports: number;
-  inProgressReports: number;
-  resolvedReports: number;
-  rejectedReports: number;
-  averageResolutionTimeHours: number;
-  slaComplianceRate: number;
-  byCategory: Record<string, number>;
-  bySeverity: Record<string, number>;
+  totalProperties: number;
+  publishedProperties: number;
+  totalBookings: number;
+  confirmedBookings: number;
+  completedBookings: number;
+  cancelledBookings: number;
+  totalRevenueCfa: number;
+  occupancyRate: number;
   byCommune: Record<string, number>;
   recentTrends: {
     date: string;
-    submitted: number;
-    resolved: number;
+    bookings: number;
+    revenueCfa: number;
   }[];
 }

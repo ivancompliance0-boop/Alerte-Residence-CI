@@ -25,14 +25,14 @@ export class AuthService {
     }
 
     let organizationId: string | null = null;
-    if (dto.organizationName && dto.role === UserRole.ORG_MEMBER) {
-      let org = await orgRepo.findOne({ where: { name: dto.organizationName } });
+    if (dto.agencyName && dto.role === UserRole.AGENCY_STAFF) {
+      let org = await orgRepo.findOne({ where: { name: dto.agencyName } });
       if (!org) {
         org = await orgRepo.save(
           orgRepo.create({
-            name: dto.organizationName,
-            sector: 'Gestion Immobilière & Copropriété',
-            type: 'syndic',
+            name: dto.agencyName,
+            sector: 'Agence Immobilière & Conciergerie',
+            type: 'agency',
             commune: dto.commune || 'Cocody',
             contactEmail: dto.email.toLowerCase().trim(),
             contactPhone: dto.phone,
@@ -49,9 +49,8 @@ export class AuthService {
         passwordHash,
         fullName: dto.fullName.trim(),
         phone: dto.phone,
-        role: dto.role || UserRole.CITIZEN,
+        role: dto.role || UserRole.TRAVELER,
         commune: dto.commune,
-        residenceName: dto.residenceName,
         organizationId,
       }),
     );

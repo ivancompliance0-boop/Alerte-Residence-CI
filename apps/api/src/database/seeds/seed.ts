@@ -1,8 +1,10 @@
 import 'reflect-metadata';
 import * as bcrypt from 'bcrypt';
 import { AppDataSource } from '../data-source';
-import { User, Organization, Category, Report } from '../entities';
-import { UserRole, CategoryCode, ReportSeverity, ReportStatus, SubscriptionPlan } from '@alerte-residence/shared';
+import { User, Organization, Property, PropertyPhoto } from '../entities';
+import { UserRole, PropertyType, PropertyStatus, SubscriptionPlan } from '@alerte-residence/shared';
+
+const PLACEHOLDER_PHOTO_URL = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200';
 
 async function runSeed() {
   console.log('==> Starting Alerte Résidence CI database seed...');
@@ -10,146 +12,28 @@ async function runSeed() {
 
   const userRepo = AppDataSource.getRepository(User);
   const orgRepo = AppDataSource.getRepository(Organization);
-  const categoryRepo = AppDataSource.getRepository(Category);
-  const reportRepo = AppDataSource.getRepository(Report);
+  const propertyRepo = AppDataSource.getRepository(Property);
+  const photoRepo = AppDataSource.getRepository(PropertyPhoto);
 
-  // 1. Initialiser les Catégories
-  console.log('--> Seeding categories...');
-  const categoriesData = [
-    {
-      code: CategoryCode.EAU_ASSAINISSEMENT,
-      name: 'Eau & Assainissement',
-      sector: 'Distribution & Canalisations',
-      description: 'Fuites d\'eau, coupures de desserte, tuyaux crevés, canalisations bouchées ou eaux usées.',
-      icon: 'droplets',
-      displayOrder: 1,
-    },
-    {
-      code: CategoryCode.ELECTRICITE_ECLAIRAGE,
-      name: 'Électricité & Éclairage public',
-      sector: 'Énergie & Réseau',
-      description: 'Pannes de transformateur, câbles tombés, coupures de courant, lampadaires défectueux.',
-      icon: 'zap',
-      displayOrder: 2,
-    },
-    {
-      code: CategoryCode.GESTION_RESIDENCE,
-      name: 'Gestion de Résidence & Syndic',
-      sector: 'Immobilier & Copropriété',
-      description: 'Ascenseur en panne, interphone, portail automatique, entretien parties communes, toiture.',
-      icon: 'building',
-      displayOrder: 3,
-    },
-    {
-      code: CategoryCode.VOIRIE_CHAUSSEE,
-      name: 'Voirie & Chaussée',
-      sector: 'Infrastructures Urbaines',
-      description: 'Nids-de-poule, chaussée dégradée, trottoirs endommagés, plaques d\'égout manquantes.',
-      icon: 'cone',
-      displayOrder: 4,
-    },
-    {
-      code: CategoryCode.ORDURES_DECHETS,
-      name: 'Ordures & Déchets',
-      sector: 'Salubrité Publique',
-      description: 'Dépôts sauvages, bacs à ordures débordants, non-ramassage des déchets ménagers.',
-      icon: 'trash',
-      displayOrder: 5,
-    },
-    {
-      code: CategoryCode.SECURITE_VOISINAGE,
-      name: 'Sécurité & Voisinage',
-      sector: 'Tranquillité & Sûreté',
-      description: 'Éclairage défaillant créant une zone à risque, intrusion, sécurité gardiennage.',
-      icon: 'shield-alert',
-      displayOrder: 6,
-    },
-    {
-      code: CategoryCode.NUISANCES_SONORES,
-      name: 'Nuisances Sonores',
-      sector: 'Tranquillité Résidentielle',
-      description: 'Bruit excessif diurne/nocturne, maquis ou chantiers non réglementés en zone résidentielle.',
-      icon: 'volume-2',
-      displayOrder: 7,
-    },
-    {
-      code: CategoryCode.ESPACES_VERTS,
-      name: 'Espaces Verts & Arbres',
-      sector: 'Cadre de Vie',
-      description: 'Arbres menaçant de s\'effondrer, branchages sur câbles, herbes hautes non fauchées.',
-      icon: 'trees',
-      displayOrder: 8,
-    },
-    {
-      code: CategoryCode.TELECOM_FIBRE,
-      name: 'Télécoms & Fibre Optique',
-      sector: 'Télécommunications',
-      description: 'Poteaux télécoms penchés, câbles de fibre arrachés, armoires de rue ouvertes.',
-      icon: 'wifi',
-      displayOrder: 9,
-    },
-    {
-      code: CategoryCode.AUTRE,
-      name: 'Autre Incident',
-      sector: 'Divers',
-      description: 'Tout autre dysfonctionnement non listé ci-dessus.',
-      icon: 'help-circle',
-      displayOrder: 10,
-    },
-  ];
-
-  for (const cat of categoriesData) {
-    const existing = await categoryRepo.findOne({ where: { code: cat.code } });
-    if (!existing) {
-      await categoryRepo.save(categoryRepo.create(cat));
-    }
+  // 1. Initialiser une agence de démonstration
+  console.log('--> Seeding agency...');
+  let agency = await orgRepo.findOne({ where: { contactEmail: 'contact@riviera-conciergerie.ci' } });
+  if (!agency) {
+    agency = await orgRepo.save(
+      orgRepo.create({
+        name: 'Riviera Conciergerie',
+        sector: 'Agence Immobilière & Conciergerie',
+        type: 'agency',
+        commune: 'Cocody',
+        contactEmail: 'contact@riviera-conciergerie.ci',
+        contactPhone: '+2250701020304',
+        entitledUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
+        subscriptionPlan: SubscriptionPlan.AGENCY_BUSINESS,
+      }),
+    );
   }
 
-  // 2. Initialiser les Organisations
-  console.log('--> Seeding organizations...');
-  const orgsData = [
-    {
-      name: 'Syndic Résidence Riviera Golf',
-      sector: 'Gestion Immobilière & Copropriété',
-      type: 'syndic' as const,
-      commune: 'Cocody',
-      contactEmail: 'contact@syndic-riviera.ci',
-      contactPhone: '+2250701020304',
-      entitledUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-      subscriptionPlan: SubscriptionPlan.SYNDIC_RESIDENCE,
-    },
-    {
-      name: 'Mairie de Cocody — Service Technique & Voirie',
-      sector: 'Administration Municipale',
-      type: 'municipality' as const,
-      commune: 'Cocody',
-      contactEmail: 'voirie@mairie-cocody.ci',
-      contactPhone: '+2250505060708',
-      entitledUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-      subscriptionPlan: SubscriptionPlan.COLLECTIVITY_INSTITUTION,
-    },
-    {
-      name: 'SODECI — Direction Exploitation Abidjan',
-      sector: 'Distribution d\'Eau Potable',
-      type: 'public_utility' as const,
-      commune: 'Plateau',
-      contactEmail: 'interventions@sodeci.ci',
-      contactPhone: '+2250102030405',
-      entitledUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-      subscriptionPlan: SubscriptionPlan.ORGANIZATION_PRO,
-    },
-  ];
-
-  const savedOrgs: Record<string, Organization> = {};
-  for (const o of orgsData) {
-    let org = await orgRepo.findOne({ where: { contactEmail: o.contactEmail } });
-    if (!org) {
-      org = await orgRepo.save(orgRepo.create(o));
-    }
-    savedOrgs[o.name] = org;
-  }
-
-  // 3. Initialiser les Utilisateurs de Démonstration
+  // 2. Initialiser les utilisateurs de démonstration
   console.log('--> Seeding demo users...');
   const defaultPasswordHash = await bcrypt.hash('MotDePasse2026!', 10);
 
@@ -164,34 +48,31 @@ async function runSeed() {
       premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
     },
     {
-      email: 'moderateur@alerte-residence.ci',
+      email: 'proprietaire@example.ci',
       passwordHash: defaultPasswordHash,
-      fullName: 'Awa Traoré (Modératrice)',
-      phone: '+2250702020202',
-      role: UserRole.MODERATOR,
-      commune: 'Cocody',
-      premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-    },
-    {
-      email: 'syndic@riviera-golf.ci',
-      passwordHash: defaultPasswordHash,
-      fullName: 'Jean-Marc Kouassi (Gestionnaire Syndic)',
+      fullName: 'Jean-Marc Kouassi (Propriétaire)',
       phone: '+2250703030303',
-      role: UserRole.ORG_MEMBER,
+      role: UserRole.OWNER,
       commune: 'Cocody',
-      residenceName: 'Résidence Riviera Golf',
-      organizationId: savedOrgs['Syndic Résidence Riviera Golf']?.id,
       premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
     },
     {
-      email: 'citoyen@example.ci',
+      email: 'agence@riviera-conciergerie.ci',
       passwordHash: defaultPasswordHash,
-      fullName: 'Fatou Diallo (Résidente Cocody)',
-      phone: '+2250704040404',
-      role: UserRole.CITIZEN,
+      fullName: 'Awa Traoré (Conciergerie Riviera)',
+      phone: '+2250702020202',
+      role: UserRole.AGENCY_STAFF,
       commune: 'Cocody',
-      residenceName: 'Résidence Les Orangers',
-      premiumUntil: new Date(Date.now() + 30 * 24 * 3600 * 1000),
+      organizationId: agency.id,
+      premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
+    },
+    {
+      email: 'voyageur@example.ci',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Fatou Diallo (Voyageuse)',
+      phone: '+2250704040404',
+      role: UserRole.TRAVELER,
+      commune: 'Cocody',
     },
   ];
 
@@ -204,61 +85,131 @@ async function runSeed() {
     savedUsers[u.email] = user;
   }
 
-  // 4. Initialiser quelques signalements de démonstration avec géométrie PostGIS
-  console.log('--> Seeding demo reports with PostGIS coordinates...');
-  const citoyenUser = savedUsers['citoyen@example.ci'];
-  const rivieraOrg = savedOrgs['Syndic Résidence Riviera Golf'];
+  // 3. Initialiser des annonces de démonstration réparties sur plusieurs communes
+  console.log('--> Seeding demo properties with PostGIS coordinates...');
+  const owner = savedUsers['proprietaire@example.ci'];
 
-  if (citoyenUser && rivieraOrg) {
-    const existingReportsCount = await reportRepo.count();
-    if (existingReportsCount === 0) {
-      const demoReports = [
-        {
-          title: 'Fuite d\'eau sous le compteur principal Bâtiment C',
-          description: 'Écoulement d\'eau continu sous la dalle du parking du Bâtiment C depuis 48h. Risque d\'infiltration sous les fondations.',
-          category: CategoryCode.EAU_ASSAINISSEMENT,
-          severity: ReportSeverity.HIGH,
-          status: ReportStatus.ASSIGNED,
-          location: `SRID=4326;POINT(-3.9870 5.3599)`,
-          commune: 'Cocody',
-          residenceName: 'Résidence Riviera Golf',
-          addressDetails: 'Boulevard de France, Bâtiment C',
-          userId: citoyenUser.id,
-          assignedOrganizationId: rivieraOrg.id,
-          slaDeadline: new Date(Date.now() + 24 * 3600 * 1000),
-        },
-        {
-          title: 'Ascenseur en panne Bâtiment B (Étage 4 bloqué)',
-          description: 'L\'ascenseur principal ne répond plus depuis ce matin 08h. Plusieurs résidents âgés ont des difficultés pour monter.',
-          category: CategoryCode.GESTION_RESIDENCE,
-          severity: ReportSeverity.CRITICAL,
-          status: ReportStatus.IN_PROGRESS,
-          location: `SRID=4326;POINT(-3.9875 5.3595)`,
-          commune: 'Cocody',
-          residenceName: 'Résidence Riviera Golf',
-          addressDetails: 'Bâtiment B, Cage 1',
-          userId: citoyenUser.id,
-          assignedOrganizationId: rivieraOrg.id,
-          slaDeadline: new Date(Date.now() + 4 * 3600 * 1000),
-        },
-        {
-          title: 'Nid-de-poule dangereux à l\'entrée de la ruelle',
-          description: 'Gros trou d\'environ 40 cm de diamètre provoquant des chocs sur les véhicules à l\'entrée de la rue.',
-          category: CategoryCode.VOIRIE_CHAUSSEE,
-          severity: ReportSeverity.MEDIUM,
-          status: ReportStatus.VALIDATED,
-          location: `SRID=4326;POINT(-3.9820 5.3048)`,
-          commune: 'Marcory',
-          residenceName: 'Zone 4C',
-          addressDetails: 'Rue des Majorettes',
-          userId: citoyenUser.id,
-          slaDeadline: new Date(Date.now() + 72 * 3600 * 1000),
-        },
-      ];
+  const existingPropertiesCount = await propertyRepo.count();
+  if (existingPropertiesCount === 0 && owner) {
+    const demoProperties = [
+      {
+        title: 'Studio moderne climatisé — Riviera Cocody',
+        description: 'Studio entièrement meublé et climatisé, Wi-Fi haut débit, idéal pour séjour professionnel court à Cocody.',
+        type: PropertyType.STUDIO,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-3.9870, 5.3599] },
+        commune: 'Cocody',
+        addressDetails: 'Boulevard de France, Riviera 3',
+        bedrooms: 1,
+        bathrooms: 1,
+        maxGuests: 2,
+        amenities: ['wifi', 'climatisation', 'cuisine_equipee', 'parking'],
+        pricePerNightCfa: 22000,
+        cleaningFeeCfa: 5000,
+        minStayNights: 1,
+        ownerId: owner.id,
+      },
+      {
+        title: 'Appartement 2 chambres vue lagune — Plateau',
+        description: 'Bel appartement 2 chambres au cœur des affaires du Plateau, cuisine équipée, sécurité 24h/24.',
+        type: PropertyType.APPARTEMENT,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-4.0197, 5.3255] },
+        commune: 'Plateau',
+        addressDetails: 'Avenue Chardy',
+        bedrooms: 2,
+        bathrooms: 2,
+        maxGuests: 4,
+        amenities: ['wifi', 'climatisation', 'ascenseur', 'securite_24h'],
+        pricePerNightCfa: 38000,
+        cleaningFeeCfa: 7000,
+        minStayNights: 2,
+        ownerId: owner.id,
+      },
+      {
+        title: 'Villa piscine 4 chambres — Bingerville',
+        description: 'Grande villa familiale avec piscine privée et jardin, parfaite pour les séjours en groupe ou en famille.',
+        type: PropertyType.VILLA,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-3.8953, 5.3558] },
+        commune: 'Bingerville',
+        addressDetails: 'Route du Val Doré',
+        bedrooms: 4,
+        bathrooms: 3,
+        maxGuests: 8,
+        amenities: ['wifi', 'piscine', 'jardin', 'parking', 'generateur'],
+        pricePerNightCfa: 95000,
+        cleaningFeeCfa: 15000,
+        minStayNights: 2,
+        ownerId: owner.id,
+        organizationId: agency.id,
+      },
+      {
+        title: 'Chambre meublée cosy — Marcory Zone 4',
+        description: 'Chambre meublée simple et propre, proche des commodités, idéale pour un court séjour économique.',
+        type: PropertyType.CHAMBRE_MEUBLEE,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-3.9818, 5.3048] },
+        commune: 'Marcory',
+        addressDetails: 'Zone 4C, Rue des Majorettes',
+        bedrooms: 1,
+        bathrooms: 1,
+        maxGuests: 1,
+        amenities: ['wifi', 'ventilateur'],
+        pricePerNightCfa: 12000,
+        cleaningFeeCfa: 2000,
+        minStayNights: 1,
+        ownerId: owner.id,
+      },
+      {
+        title: 'Appartement standing conciergerie — Marcory',
+        description: 'Appartement géré par conciergerie professionnelle, ménage inclus, check-in autonome 24h/24.',
+        type: PropertyType.APPARTEMENT,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-3.9525, 5.2952] },
+        commune: 'Koumassi',
+        addressDetails: 'Boulevard du Cameroun',
+        bedrooms: 1,
+        bathrooms: 1,
+        maxGuests: 3,
+        amenities: ['wifi', 'climatisation', 'menage_inclus'],
+        pricePerNightCfa: 28000,
+        cleaningFeeCfa: 5000,
+        minStayNights: 1,
+        ownerId: owner.id,
+        organizationId: agency.id,
+      },
+      {
+        title: 'Studio bord de mer — Grand-Bassam',
+        description: 'Studio à deux pas de la plage de Grand-Bassam, parfait pour un week-end détente en famille.',
+        type: PropertyType.STUDIO,
+        status: PropertyStatus.PUBLISHED,
+        location: { type: 'Point', coordinates: [-3.7388, 5.2104] },
+        commune: 'Grand-Bassam',
+        addressDetails: 'Route de la Corniche',
+        bedrooms: 1,
+        bathrooms: 1,
+        maxGuests: 2,
+        amenities: ['wifi', 'climatisation', 'proche_plage'],
+        pricePerNightCfa: 25000,
+        cleaningFeeCfa: 4000,
+        minStayNights: 1,
+        ownerId: owner.id,
+      },
+    ];
 
-      for (const rep of demoReports) {
-        await reportRepo.save(reportRepo.create(rep as any));
-      }
+    for (const p of demoProperties) {
+      const saved = (await propertyRepo.save(propertyRepo.create(p as any))) as unknown as Property;
+      await photoRepo.save(
+        photoRepo.create({
+          propertyId: saved.id,
+          url: PLACEHOLDER_PHOTO_URL,
+          filename: 'placeholder.jpg',
+          mimeType: 'image/jpeg',
+          sizeBytes: 0,
+          displayOrder: 0,
+        }),
+      );
     }
   }
 

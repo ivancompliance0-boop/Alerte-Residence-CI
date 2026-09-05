@@ -2,8 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { WifiOff, PlusCircle, ListFilter, RefreshCw } from 'lucide-react';
-import { triggerSync } from '../../lib/offline/sync';
+import { WifiOff, Home, RefreshCw } from 'lucide-react';
 
 export default function HorsLignePage() {
   return (
@@ -17,35 +16,22 @@ export default function HorsLignePage() {
           Vous êtes hors-ligne
         </h1>
         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-          Aucune connexion internet n&apos;est actuellement détectée. Pas d&apos;inquiétude : la plateforme continue de fonctionner normalement sur votre appareil.
+          Aucune connexion internet n&apos;est actuellement détectée. La recherche, la consultation des annonces et la réservation nécessitent une connexion active.
         </p>
       </div>
 
-      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-left space-y-2">
-        <p className="font-bold text-slate-800 dark:text-slate-200">Ce que vous pouvez faire sans connexion :</p>
-        <ul className="space-y-1 text-slate-600 dark:text-slate-400 list-disc list-inside">
-          <li>Créer et enregistrer des signalements avec photos</li>
-          <li>Consulter vos signalements déjà enregistrés</li>
-          <li>Vos alertes seront envoyées dès le retour du réseau</li>
-        </ul>
-      </div>
-
       <div className="flex flex-col gap-2.5 pt-2">
-        <Link href="/signaler" className="btn-primary w-full">
-          <PlusCircle className="w-4 h-4" />
-          Créer un signalement hors-ligne
-        </Link>
-        <Link href="/mes-signalements" className="btn-secondary w-full">
-          <ListFilter className="w-4 h-4" />
-          Consulter mes alertes locales
-        </Link>
         <button
-          onClick={() => triggerSync()}
-          className="p-2 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center justify-center gap-1.5"
+          onClick={() => window.location.reload()}
+          className="btn-primary w-full"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Tester la reconnexion
+          <RefreshCw className="w-4 h-4" />
+          Réessayer la connexion
         </button>
+        <Link href="/" className="btn-secondary w-full">
+          <Home className="w-4 h-4" />
+          Retour à l&apos;accueil
+        </Link>
       </div>
     </div>
   );

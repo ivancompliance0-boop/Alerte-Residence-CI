@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserRole, ReportSeverity, ReportStatus, CategoryCode, SubscriptionPlan, PaymentMethod } from './enums';
+import { UserRole, PropertyType, BookingStatus, SubscriptionPlan, PaymentMethod } from './enums';
 import { CI_BOUNDS } from './geo';
 
 export const LocationSchema = z.object({
@@ -11,41 +11,73 @@ export const LocationSchema = z.object({
   neighborhood: z.string().optional(),
 });
 
-export const AttachmentInputSchema = z.object({
+export const PhotoInputSchema = z.object({
   url: z.string().url('URL invalide'),
   filename: z.string().min(1, 'Nom de fichier requis'),
   mimeType: z.string(),
   sizeBytes: z.number().max(20 * 1024 * 1024, 'La taille maximale autorisée est de 20 Mo'),
 });
 
-// Création de signalement (Citoyen / Résident)
-export const CreateReportSchema = z.object({
-  clientId: z.string().uuid('Identifiant client UUID v4 invalide').optional(),
+// Création / mise à jour d'une annonce (Propriétaire / Agence)
+export const CreatePropertySchema = z.object({
   title: z.string().min(3, 'Le titre doit comporter au moins 3 caractères').max(150, 'Le titre ne doit pas dépasser 150 caractères'),
   description: z.string().min(10, 'La description doit comporter au moins 10 caractères').max(2000, 'La description ne doit pas dépasser 2000 caractères'),
-  category: z.nativeEnum(CategoryCode),
-  severity: z.nativeEnum(ReportSeverity).default(ReportSeverity.MEDIUM),
+  type: z.nativeEnum(PropertyType),
   location: LocationSchema,
   addressDetails: z.string().max(255).optional(),
   commune: z.string().min(2, 'La commune est requise'),
-  residenceName: z.string().max(120).optional(),
-  attachments: z.array(AttachmentInputSchema).default([]),
+  bedrooms: z.number().int().min(0).max(20).default(1),
+  bathrooms: z.number().int().min(0).max(20).default(1),
+  maxGuests: z.number().int().min(1).max(50).default(2),
+  amenities: z.array(z.string()).default([]),
+  pricePerNightCfa: z.number().int().min(1000, 'Le prix minimum est de 1 000 FCFA / nuit'),
+  cleaningFeeCfa: z.number().int().min(0).default(0),
+  minStayNights: z.number().int().min(1).max(365).default(1),
 });
 
-export type CreateReportDto = z.infer<typeof CreateReportSchema>;
+export type CreatePropertyDto = z.infer<typeof CreatePropertySchema>;
 
-// Transition de statut / Modération
-export const UpdateReportStatusSchema = z.object({
-  status: z.nativeEnum(ReportStatus),
-  comment: z.string().max(1000).optional(),
-  rejectionReason: z.string().max(500).optional(),
-  resolutionNotes: z.string().max(1000).optional(),
-  assignedOrganizationId: z.string().uuid().optional(),
-  assignedUserId: z.string().uuid().optional(),
-  severity: z.nativeEnum(ReportSeverity).optional(),
+export const UpdatePropertySchema = CreatePropertySchema.partial();
+
+export type UpdatePropertyDto = z.infer<typeof UpdatePropertySchema>;
+
+export const SearchPropertiesQuerySchema = z.object({
+  commune: z.string().optional(),
+  checkIn: z.string().optional(),
+  checkOut: z.string().optional(),
+  guests: z.coerce.number().int().min(1).optional(),
+  minPrice: z.coerce.number().int().min(0).optional(),
+  maxPrice: z.coerce.number().int().min(0).optional(),
+  type: z.nativeEnum(PropertyType).optional(),
+  bbox: z.string().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-export type UpdateReportStatusDto = z.infer<typeof UpdateReportStatusSchema>;
+export type SearchPropertiesQueryDto = z.infer<typeof SearchPropertiesQuerySchema>;
+
+// Réservation (Voyageur)
+export const CreateBookingSchema = z.object({
+  clientId: z.string().uuid('Identifiant client UUID v4 invalide').optional(),
+  propertyId: z.string().uuid('Identifiant de bien invalide'),
+  checkInDate: z.string().refine((v) => !isNaN(Date.parse(v)), 'Date d\'arrivée invalide'),
+  checkOutDate: z.string().refine((v) => !isNaN(Date.parse(v)), 'Date de départ invalide'),
+  guestsCount: z.number().int().min(1).max(50),
+  paymentMethod: z.nativeEnum(PaymentMethod),
+  phoneNumber: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de paiement requis').optional(),
+}).refine((data) => Date.parse(data.checkOutDate) > Date.parse(data.checkInDate), {
+  message: 'La date de départ doit être postérieure à la date d\'arrivée',
+  path: ['checkOutDate'],
+});
+
+export type CreateBookingDto = z.infer<typeof CreateBookingSchema>;
+
+export const UpdateBookingStatusSchema = z.object({
+  status: z.nativeEnum(BookingStatus),
+  cancellationReason: z.string().max(500).optional(),
+});
+
+export type UpdateBookingStatusDto = z.infer<typeof UpdateBookingStatusSchema>;
 
 // Authentification
 export const RegisterSchema = z.object({
@@ -53,10 +85,9 @@ export const RegisterSchema = z.object({
   password: z.string().min(8, 'Le mot de passe doit comporter au moins 8 caractères'),
   fullName: z.string().min(2, 'Le nom complet est requis'),
   phone: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide (ex: 0701020304 ou +2250701020304)').optional(),
-  role: z.nativeEnum(UserRole).default(UserRole.CITIZEN),
+  role: z.nativeEnum(UserRole).default(UserRole.TRAVELER),
   commune: z.string().optional(),
-  residenceName: z.string().optional(),
-  organizationName: z.string().optional(),
+  agencyName: z.string().optional(),
 });
 
 export type RegisterDto = z.infer<typeof RegisterSchema>;
@@ -81,12 +112,12 @@ export const ResetPasswordSchema = z.object({
 
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
 
-// Souscription & Paiement
+// Souscription & Paiement (Abonnement SaaS Propriétaire/Agence)
 export const CreateSubscriptionSchema = z.object({
   plan: z.nativeEnum(SubscriptionPlan),
   paymentMethod: z.nativeEnum(PaymentMethod),
   phoneNumber: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de paiement requis').optional(),
-  organizationName: z.string().optional(),
+  agencyName: z.string().optional(),
   months: z.number().int().min(1).max(24).default(1),
 });
 

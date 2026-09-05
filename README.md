@@ -19,7 +19,7 @@ Alerte Résidence 360 combine une double offre de valeur :
 2. **Espace SaaS pour Propriétaires, Gérants & Conciergeries** :
    - Tableau de bord centralisé pour piloter les annonces, calendriers et plannings.
    - Gestion dynamique des tarifs, remises et promotions saisonnières.
-   - Suivi opérationnel des périodes de maintenance et signalements techniques.
+   - Suivi opérationnel du calendrier de disponibilité et des périodes de maintenance des biens.
    - Gestion financière complète : suivi des revenus, encaissements et taux d'occupation.
    - Gestion multi-utilisateurs et rôles d'équipe pour les gestionnaires professionnels.
 
@@ -48,7 +48,7 @@ Alerte Résidence 360 combine une double offre de valeur :
 | Brique | Technologie | Rôle |
 | :--- | :--- | :--- |
 | **Frontend Web & PWA** | Next.js 14 App Router, Tailwind CSS, Leaflet, IndexedDB `idb` | Marketplace fluide, PWA Offline-First, réservation mobile |
-| **Backend API** | NestJS 10, TypeORM, REST Idempotente (`@Idempotent`), BullMQ | Moteur de réservation, gestion de disponibilité, SLA |
+| **Backend API** | NestJS 10, TypeORM, REST Idempotente (`@Idempotent`), BullMQ | Moteur de réservation, gestion de disponibilité, paiement |
 | **Base de Données & SIG** | PostgreSQL 16 + extension **PostGIS** | Index spatial GiST, géocodage et calculs de proximité |
 | **Paiements Locaux** | CinetPay (Wave, Orange, MTN, Moov, Visa/Mastercard) + Sandbox | Paiement instantané et sécurisé UEMOA |
 | **Stockage Médias** | Supabase Storage (S3) / Stockage local | Fiches photos haute résolution et attestations |

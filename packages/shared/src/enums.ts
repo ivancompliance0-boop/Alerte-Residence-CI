@@ -1,26 +1,29 @@
 export enum UserRole {
-  CITIZEN = 'citizen',
-  MODERATOR = 'moderator',
-  ORG_MEMBER = 'org_member',
+  TRAVELER = 'traveler',
+  OWNER = 'owner',
+  AGENCY_STAFF = 'agency_staff',
   ADMIN = 'admin',
 }
 
-export enum ReportStatus {
-  SUBMITTED = 'submitted',       // Déposé par le citoyen
-  TRIAGING = 'triaging',         // En cours de qualification par la modération
-  VALIDATED = 'validated',       // Validé et recevable
-  REJECTED = 'rejected',         // Rejeté (hors sujet, abus, incomplet)
-  ASSIGNED = 'assigned',         // Affecté à une organisation/syndic/service
-  IN_PROGRESS = 'in_progress',   // Travaux ou intervention en cours
-  RESOLVED = 'resolved',         // Incident résolu
-  CLOSED = 'closed',             // Clôturé définitivement
+export enum PropertyType {
+  STUDIO = 'studio',
+  APPARTEMENT = 'appartement',
+  VILLA = 'villa',
+  CHAMBRE_MEUBLEE = 'chambre_meublee',
 }
 
-export enum ReportSeverity {
-  LOW = 'low',         // Faible : gêne mineure
-  MEDIUM = 'medium',   // Moyenne : impact standard
-  HIGH = 'high',       // Élevée : urgence avérée
-  CRITICAL = 'critical'// Critique : danger immédiat, risque vital ou sécurité majeure
+export enum PropertyStatus {
+  DRAFT = 'draft',
+  PUBLISHED = 'published',
+  SUSPENDED = 'suspended',
+}
+
+export enum BookingStatus {
+  PENDING_PAYMENT = 'pending_payment',
+  CONFIRMED = 'confirmed',
+  CANCELLED = 'cancelled',
+  COMPLETED = 'completed',
+  REJECTED = 'rejected',
 }
 
 export enum SyncStatus {
@@ -31,24 +34,11 @@ export enum SyncStatus {
   FAILED = 'failed',
 }
 
-export enum CategoryCode {
-  EAU_ASSAINISSEMENT = 'eau_assainissement',
-  ELECTRICITE_ECLAIRAGE = 'electricite_eclairage',
-  VOIRIE_CHAUSSEE = 'voirie_chaussee',
-  GESTION_RESIDENCE = 'gestion_residence',
-  ORDURES_DECHETS = 'ordures_dechets',
-  SECURITE_VOISINAGE = 'securite_voisinage',
-  NUISANCES_SONORES = 'nuisances_sonores',
-  ESPACES_VERTS = 'espaces_verts',
-  TELECOM_FIBRE = 'telecom_fibre',
-  AUTRE = 'autre',
-}
-
 export enum SubscriptionPlan {
-  CITIZEN_PREMIUM = 'citizen_premium',
-  SYNDIC_RESIDENCE = 'syndic_residence',
-  ORGANIZATION_PRO = 'organization_pro',
-  COLLECTIVITY_INSTITUTION = 'collectivity_institution',
+  OWNER_STARTER = 'owner_starter',
+  OWNER_PRO = 'owner_pro',
+  AGENCY_BUSINESS = 'agency_business',
+  ENTERPRISE_B2B = 'enterprise_b2b',
 }
 
 export enum SubscriptionStatus {

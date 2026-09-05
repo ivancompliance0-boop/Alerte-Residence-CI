@@ -1,11 +1,10 @@
-const CACHE_NAME = 'alerte-residence-ci-v1';
+const CACHE_NAME = 'alerte-residence-ci-v2';
 const OFFLINE_URL = '/hors-ligne';
 
 const PRECACHE_ASSETS = [
   '/',
   '/hors-ligne',
-  '/signaler',
-  '/mes-signalements',
+  '/recherche',
   '/manifest.webmanifest',
 ];
 
@@ -36,7 +35,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Ignorer les requêtes non-GET et les requêtes vers l'API externe pour laisser la gestion à l'outbox IndexedDB
+  // Ignorer les requêtes non-GET pour laisser la gestion réseau standard
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;
   }
@@ -44,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        // Mettre en cache les pages visitées
+        // Mettre en cache les pages visitées (coquille applicative)
         if (networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -68,24 +67,11 @@ self.addEventListener('fetch', (event) => {
           }
         }
 
-        return new Response('Connexion indisponible. Fonctionnement en mode hors-ligne.', {
+        return new Response('Connexion indisponible.', {
           status: 503,
           statusText: 'Offline',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
       }),
   );
-});
-
-// Écouter les messages de synchronisation
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-reports') {
-    event.waitUntil(
-      self.clients.matchAll().then((clients) => {
-        clients.forEach((client) => {
-          client.postMessage({ type: 'TRIGGER_SYNC' });
-        });
-      }),
-    );
-  }
 });

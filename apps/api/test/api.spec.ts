@@ -1,56 +1,66 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ReportStatus,
+  BookingStatus,
   UserRole,
-  isValidStatusTransition,
-  CreateReportSchema,
-  CategoryCode,
-  ReportSeverity,
+  isValidBookingStatusTransition,
+  CreatePropertySchema,
+  CreateBookingSchema,
+  PropertyType,
+  PaymentMethod,
 } from '@alerte-residence/shared';
 
 describe('API Core Logic Unit Tests', () => {
-  it('enforces valid moderation status progression', () => {
-    // submitted -> triaging (moderator)
-    expect(isValidStatusTransition(ReportStatus.SUBMITTED, ReportStatus.TRIAGING, UserRole.MODERATOR).valid).toBe(true);
+  it('enforces valid booking status progression', () => {
+    // pending_payment -> confirmed (propriétaire, après paiement)
+    expect(isValidBookingStatusTransition(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED, UserRole.OWNER).valid).toBe(true);
 
-    // triaging -> validated (moderator)
-    expect(isValidStatusTransition(ReportStatus.TRIAGING, ReportStatus.VALIDATED, UserRole.MODERATOR).valid).toBe(true);
+    // confirmed -> completed (propriétaire, après le séjour)
+    expect(isValidBookingStatusTransition(BookingStatus.CONFIRMED, BookingStatus.COMPLETED, UserRole.OWNER).valid).toBe(true);
 
-    // validated -> assigned (org_member/moderator)
-    expect(isValidStatusTransition(ReportStatus.VALIDATED, ReportStatus.ASSIGNED, UserRole.MODERATOR).valid).toBe(true);
-
-    // assigned -> in_progress (org_member)
-    expect(isValidStatusTransition(ReportStatus.ASSIGNED, ReportStatus.IN_PROGRESS, UserRole.ORG_MEMBER).valid).toBe(true);
-
-    // in_progress -> resolved (org_member)
-    expect(isValidStatusTransition(ReportStatus.IN_PROGRESS, ReportStatus.RESOLVED, UserRole.ORG_MEMBER).valid).toBe(true);
-
-    // resolved -> closed (citizen)
-    expect(isValidStatusTransition(ReportStatus.RESOLVED, ReportStatus.CLOSED, UserRole.CITIZEN).valid).toBe(true);
+    // pending_payment -> cancelled (voyageur, annulation avant paiement)
+    expect(isValidBookingStatusTransition(BookingStatus.PENDING_PAYMENT, BookingStatus.CANCELLED, UserRole.TRAVELER).valid).toBe(true);
   });
 
   it('rejects illegal status jumps', () => {
-    // Direct submitted -> resolved is strictly forbidden
-    const check = isValidStatusTransition(ReportStatus.SUBMITTED, ReportStatus.RESOLVED, UserRole.CITIZEN);
+    // Un voyageur ne peut pas confirmer directement une réservation
+    const check = isValidBookingStatusTransition(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED, UserRole.TRAVELER);
     expect(check.valid).toBe(false);
   });
 
-  it('validates report creation DTO with Abidjan coordinates', () => {
+  it('validates property creation DTO with Abidjan coordinates', () => {
     const validDto = {
-      title: 'Panne éclairage public',
-      description: 'Trois lampadaires éteints consécutivement le long de la voie principale.',
-      category: CategoryCode.ELECTRICITE_ECLAIRAGE,
-      severity: ReportSeverity.HIGH,
+      title: 'Studio moderne climatisé',
+      description: 'Studio entièrement meublé, Wi-Fi haut débit, idéal séjour professionnel à Cocody.',
+      type: PropertyType.STUDIO,
       commune: 'Cocody',
-      residenceName: 'Résidence Riviera 3',
       location: {
         latitude: 5.3599,
         longitude: -3.9870,
       },
-      attachments: [],
+      pricePerNightCfa: 22000,
     };
 
-    const parsed = CreateReportSchema.safeParse(validDto);
+    const parsed = CreatePropertySchema.safeParse(validDto);
     expect(parsed.success).toBe(true);
+  });
+
+  it('validates booking request DTO and rejects inverted dates', () => {
+    const valid = CreateBookingSchema.safeParse({
+      propertyId: '11111111-1111-4111-8111-111111111111',
+      checkInDate: '2026-11-01',
+      checkOutDate: '2026-11-04',
+      guestsCount: 2,
+      paymentMethod: PaymentMethod.MOCK,
+    });
+    expect(valid.success).toBe(true);
+
+    const invalid = CreateBookingSchema.safeParse({
+      propertyId: '11111111-1111-4111-8111-111111111111',
+      checkInDate: '2026-11-04',
+      checkOutDate: '2026-11-01',
+      guestsCount: 2,
+      paymentMethod: PaymentMethod.MOCK,
+    });
+    expect(invalid.success).toBe(false);
   });
 });

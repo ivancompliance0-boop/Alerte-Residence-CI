@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { formatCfa, formatDateFr } from '../lib/utils';
-import { CategoryCode, ReportSeverity, UserRole } from '@alerte-residence/shared';
 
 describe('Web App Utilities & Integration Tests', () => {
   it('formats CFA currency amounts with proper currency suffix', () => {

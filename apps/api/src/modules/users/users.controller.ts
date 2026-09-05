@@ -14,7 +14,7 @@ export class UsersController {
   @Patch('profile')
   async updateProfile(
     @CurrentUser('id') userId: string,
-    @Body() updates: { fullName?: string; phone?: string; commune?: string; residenceName?: string },
+    @Body() updates: { fullName?: string; phone?: string; commune?: string },
   ) {
     return this.usersService.updateProfile(userId, updates);
   }

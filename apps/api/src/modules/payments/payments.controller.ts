@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Headers, Req, HttpCode, HttpStatus, UsePipes } from '@nestjs/common';
+import { Controller, Post, Body, Headers, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import { Request } from 'express';
 import { PaymentsService } from './payments.service';
 import { Public, CurrentUser } from '../../common/decorators';
@@ -10,8 +10,7 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post('checkout')
-  @UsePipes(new ZodValidationPipe(CreateSubscriptionSchema))
-  async createCheckout(@Body() dto: CreateSubscriptionDto, @CurrentUser() user: any) {
+  async createCheckout(@Body(new ZodValidationPipe(CreateSubscriptionSchema)) dto: CreateSubscriptionDto, @CurrentUser() user: any) {
     return this.paymentsService.createSubscriptionCheckout(dto, user);
   }
 

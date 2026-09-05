@@ -11,28 +11,26 @@ import { UserRole } from '@alerte-residence/shared';
 export class DashboardsController {
   constructor(private readonly dashboardsService: DashboardsService) {}
 
-  @Roles(UserRole.ORG_MEMBER, UserRole.MODERATOR, UserRole.ADMIN, UserRole.CITIZEN)
+  @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
   @Get('summary')
   async getSummary(
     @CurrentUser() user: any,
     @Query('commune') commune?: string,
-    @Query('category') category?: string,
     @Query('organizationId') organizationId?: string,
   ) {
-    return this.dashboardsService.getSummary(user, { commune, category, organizationId });
+    return this.dashboardsService.getSummary(user, { commune, organizationId });
   }
 
-  @Roles(UserRole.ORG_MEMBER, UserRole.MODERATOR, UserRole.ADMIN)
+  @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
   @Get('export')
   async exportData(
     @CurrentUser() user: any,
     @Res() res: Response,
     @Query('commune') commune?: string,
-    @Query('category') category?: string,
     @Query('status') status?: string,
     @Query('format') format: 'csv' | 'json' = 'csv',
   ) {
-    const result = await this.dashboardsService.exportData(user, { commune, category, status, format });
+    const result = await this.dashboardsService.exportData(user, { commune, status, format });
 
     if (format === 'json') {
       return res.json(result);

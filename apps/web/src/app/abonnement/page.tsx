@@ -26,10 +26,10 @@ export default function AbonnementPage() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(SubscriptionPlan.SYNDIC_RESIDENCE);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(SubscriptionPlan.OWNER_PRO);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.WAVE);
   const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
-  const [organizationName, setOrganizationName] = useState(user?.residenceName || '');
+  const [agencyName, setAgencyName] = useState('');
   const [durationMonths, setDurationMonths] = useState(1);
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
@@ -47,66 +47,63 @@ export default function AbonnementPage() {
 
   const plans = [
     {
-      id: SubscriptionPlan.CITIZEN_PREMIUM,
-      name: 'Citoyen Premium',
-      subtitle: 'Pour les résidents vigilants',
-      monthlyPrice: 2000,
+      id: SubscriptionPlan.OWNER_STARTER,
+      name: 'Propriétaire Starter',
+      subtitle: 'Pour gérer un premier bien',
+      monthlyPrice: 5000,
       badge: 'Individuel',
       icon: Sparkles,
       color: 'border-slate-300 dark:border-slate-700',
       features: [
-        'Suivi prioritaire de vos signalements',
-        'Notifications instantanées par SMS / Push',
-        'Export de vos attestations de signalement',
-        'Support citoyen dédié 7j/7',
+        'Publication d\'une annonce vérifiée',
+        'Réception et gestion des réservations',
+        'Paiement Mobile Money sécurisé des séjours',
+        'Support propriétaire dédié 7j/7',
       ],
     },
     {
-      id: SubscriptionPlan.SYNDIC_RESIDENCE,
-      name: 'Syndic & Résidence',
-      subtitle: 'Pour les copropriétés & cités',
-      monthlyPrice: 25000,
+      id: SubscriptionPlan.OWNER_PRO,
+      name: 'Propriétaire Pro',
+      subtitle: 'Pour plusieurs biens en gestion directe',
+      monthlyPrice: 15000,
       badge: 'Le plus populaire ⭐',
       icon: Building,
       popular: true,
       color: 'border-brand-500 ring-2 ring-brand-500/20 shadow-glow',
       features: [
-        'Gestion centralisée de toute la copropriété',
-        'Tableau de bord de résolution & historique des pannes',
-        'Affectation directe des interventions aux prestataires',
-        'Détection automatique des doublons de signalements',
-        'Exports de rapports certifiés pour AG de copropriété',
+        'Annonces illimitées',
+        'Tableau de bord de revenus & taux d\'occupation',
+        'Gestion du calendrier de disponibilité',
+        'Export CSV / JSON de vos réservations',
       ],
     },
     {
-      id: SubscriptionPlan.ORGANIZATION_PRO,
-      name: 'Entreprise & Prestataire Pro',
-      subtitle: 'Pour les entreprises de maintenance',
-      monthlyPrice: 65000,
-      badge: 'Entreprise',
+      id: SubscriptionPlan.AGENCY_BUSINESS,
+      name: 'Agence & Conciergerie',
+      subtitle: 'Pour les agences gérant des biens tiers',
+      monthlyPrice: 45000,
+      badge: 'Agence',
       icon: Shield,
       color: 'border-slate-300 dark:border-slate-700',
       features: [
-        'Multi-résidences et multi-secteurs',
-        'Gestion des engagements SLA & escalade d\'urgence',
-        'Accès API pour intégration ERP',
-        'Jusqu\'à 15 comptes collaborateurs inclus',
-        'Rapports d\'activité hebdomadaires automatiques',
+        'Gestion multi-propriétaires centralisée',
+        'Comptes collaborateurs illimités',
+        'Rapports d\'activité et de revenus consolidés',
+        'Accès API pour intégration outils tiers',
       ],
     },
     {
-      id: SubscriptionPlan.COLLECTIVITY_INSTITUTION,
-      name: 'Mairie & Institution',
-      subtitle: 'Pour les collectivités & services publics',
+      id: SubscriptionPlan.ENTERPRISE_B2B,
+      name: 'Entreprise & Institution',
+      subtitle: 'Pour les besoins B2B et institutionnels',
       monthlyPrice: 150000,
       badge: 'Institution',
       icon: Landmark,
       color: 'border-slate-300 dark:border-slate-700',
       features: [
-        'Cartographie complète de la commune / voirie',
-        'Indicateurs macro de salubrité et d\'éclairage public',
-        'Gestion de crise & alertes géociblées de population',
-        'Comptes agents municipaux illimités',
+        'Tarifs négociés grands comptes',
+        'Réservations groupées pour missions & séminaires',
+        'Facturation centralisée entreprise',
         'Accompagnement et revue trimestrielle',
       ],
     },
@@ -133,7 +130,7 @@ export default function AbonnementPage() {
           plan: selectedPlan,
           paymentMethod,
           phoneNumber: phoneNumber || undefined,
-          organizationName: organizationName || undefined,
+          agencyName: agencyName || undefined,
           months: durationMonths,
         }),
       });
@@ -163,7 +160,7 @@ export default function AbonnementPage() {
           Une formule adaptée à chaque besoin
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Activez des fonctionnalités avancées de gestion, de conformité SLA et de résolution pour votre résidence ou organisme.
+          Publiez vos annonces, gérez vos réservations et développez vos revenus locatifs en toute simplicité.
         </p>
       </div>
 
@@ -351,15 +348,15 @@ export default function AbonnementPage() {
             </div>
           )}
 
-          {/* Nom organisation si applicable */}
-          {selectedPlan !== SubscriptionPlan.CITIZEN_PREMIUM && (
+          {/* Nom agence si applicable */}
+          {(selectedPlan === SubscriptionPlan.AGENCY_BUSINESS || selectedPlan === SubscriptionPlan.ENTERPRISE_B2B) && (
             <div>
-              <label className="label-text">Nom de la Résidence / Syndic / Organisation</label>
+              <label className="label-text">Nom de l&apos;agence / conciergerie</label>
               <input
                 type="text"
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-                placeholder="Ex: Syndic Résidence Les Cocotiers"
+                value={agencyName}
+                onChange={(e) => setAgencyName(e.target.value)}
+                placeholder="Ex: Riviera Conciergerie"
                 className="input-field"
               />
             </div>

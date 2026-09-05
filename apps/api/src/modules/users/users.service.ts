@@ -18,7 +18,7 @@ export class UsersService {
     return sanitized;
   }
 
-  async updateProfile(id: string, updates: { fullName?: string; phone?: string; commune?: string; residenceName?: string }) {
+  async updateProfile(id: string, updates: { fullName?: string; phone?: string; commune?: string }) {
     const repo = this.dataSource.getRepository(User);
     const user = await repo.findOne({ where: { id } });
     if (!user) {
@@ -28,7 +28,6 @@ export class UsersService {
     if (updates.fullName) user.fullName = updates.fullName;
     if (updates.phone !== undefined) user.phone = updates.phone;
     if (updates.commune !== undefined) user.commune = updates.commune;
-    if (updates.residenceName !== undefined) user.residenceName = updates.residenceName;
 
     await repo.save(user);
     const { passwordHash, ...sanitized } = user;

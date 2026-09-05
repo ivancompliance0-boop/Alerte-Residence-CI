@@ -10,31 +10,31 @@ export class InitialMigration1700000000000 implements MigrationInterface {
     // 2. Types ENUM
     await queryRunner.query(`
       DO $$ BEGIN
-        CREATE TYPE "user_role_enum" AS ENUM ('citizen', 'moderator', 'org_member', 'admin');
+        CREATE TYPE "user_role_enum" AS ENUM ('traveler', 'owner', 'agency_staff', 'admin');
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
     await queryRunner.query(`
       DO $$ BEGIN
-        CREATE TYPE "report_status_enum" AS ENUM ('submitted', 'triaging', 'validated', 'rejected', 'assigned', 'in_progress', 'resolved', 'closed');
+        CREATE TYPE "property_type_enum" AS ENUM ('studio', 'appartement', 'villa', 'chambre_meublee');
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
     await queryRunner.query(`
       DO $$ BEGIN
-        CREATE TYPE "report_severity_enum" AS ENUM ('low', 'medium', 'high', 'critical');
+        CREATE TYPE "property_status_enum" AS ENUM ('draft', 'published', 'suspended');
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
     await queryRunner.query(`
       DO $$ BEGIN
-        CREATE TYPE "category_code_enum" AS ENUM ('eau_assainissement', 'electricite_eclairage', 'voirie_chaussee', 'gestion_residence', 'ordures_dechets', 'securite_voisinage', 'nuisances_sonores', 'espaces_verts', 'telecom_fibre', 'autre');
+        CREATE TYPE "booking_status_enum" AS ENUM ('pending_payment', 'confirmed', 'cancelled', 'completed', 'rejected');
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
     await queryRunner.query(`
       DO $$ BEGIN
-        CREATE TYPE "subscription_plan_enum" AS ENUM ('citizen_premium', 'syndic_residence', 'organization_pro', 'collectivity_institution');
+        CREATE TYPE "subscription_plan_enum" AS ENUM ('owner_starter', 'owner_pro', 'agency_business', 'enterprise_b2b');
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
@@ -56,18 +56,18 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       EXCEPTION WHEN duplicate_object THEN null; END $$;
     `);
 
-    // 3. Table organizations
+    // 3. Table organizations (agences / conciergeries)
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "organizations" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "name" character varying(150) NOT NULL,
         "sector" character varying(100) NOT NULL,
-        "type" character varying(50) NOT NULL DEFAULT 'syndic',
+        "type" character varying(50) NOT NULL DEFAULT 'agency',
         "commune" character varying(100),
         "contactEmail" character varying(255) NOT NULL,
         "contactPhone" character varying(30),
         "entitledUntil" TIMESTAMP WITH TIME ZONE,
-        "subscriptionPlan" "subscription_plan_enum" NOT NULL DEFAULT 'syndic_residence',
+        "subscriptionPlan" "subscription_plan_enum" NOT NULL DEFAULT 'owner_starter',
         "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
         "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
         CONSTRAINT "PK_organizations" PRIMARY KEY ("id")
@@ -82,9 +82,8 @@ export class InitialMigration1700000000000 implements MigrationInterface {
         "passwordHash" character varying(255) NOT NULL,
         "fullName" character varying(150) NOT NULL,
         "phone" character varying(30),
-        "role" "user_role_enum" NOT NULL DEFAULT 'citizen',
+        "role" "user_role_enum" NOT NULL DEFAULT 'traveler',
         "commune" character varying(100),
-        "residenceName" character varying(150),
         "organizationId" uuid,
         "premiumUntil" TIMESTAMP WITH TIME ZONE,
         "failedLoginAttempts" integer NOT NULL DEFAULT 0,
@@ -97,100 +96,88 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 5. Table categories
+    // 5. Table properties (annonces de résidences meublées)
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "categories" (
+      CREATE TABLE IF NOT EXISTS "properties" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-        "code" "category_code_enum" NOT NULL,
-        "name" character varying(150) NOT NULL,
-        "sector" character varying(100) NOT NULL,
-        "description" text,
-        "icon" character varying(50) NOT NULL DEFAULT 'wrench',
-        "displayOrder" integer NOT NULL DEFAULT 0,
-        "isActive" boolean NOT NULL DEFAULT true,
-        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        CONSTRAINT "UQ_categories_code" UNIQUE ("code"),
-        CONSTRAINT "PK_categories" PRIMARY KEY ("id")
-      );
-    `);
-
-    // 6. Table reports
-    await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "reports" (
-        "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-        "clientId" uuid,
         "title" character varying(150) NOT NULL,
         "description" text NOT NULL,
-        "category" "category_code_enum" NOT NULL,
-        "severity" "report_severity_enum" NOT NULL DEFAULT 'medium',
-        "status" "report_status_enum" NOT NULL DEFAULT 'submitted',
+        "type" "property_type_enum" NOT NULL,
+        "status" "property_status_enum" NOT NULL DEFAULT 'draft',
         "location" geometry(Point,4326) NOT NULL,
         "addressDetails" character varying(255),
         "commune" character varying(100) NOT NULL,
-        "residenceName" character varying(150),
-        "userId" uuid,
-        "assignedOrganizationId" uuid,
-        "assignedUserId" uuid,
-        "suspectedDuplicate" boolean NOT NULL DEFAULT false,
-        "duplicateOfReportId" uuid,
-        "rejectionReason" character varying(500),
-        "resolutionNotes" text,
-        "slaDeadline" TIMESTAMP WITH TIME ZONE,
-        "slaEscalated" boolean NOT NULL DEFAULT false,
-        "slaEscalationLevel" integer NOT NULL DEFAULT 0,
-        "lastSlaCheckAt" TIMESTAMP WITH TIME ZONE,
-        "submittedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+        "bedrooms" integer NOT NULL DEFAULT 1,
+        "bathrooms" integer NOT NULL DEFAULT 1,
+        "maxGuests" integer NOT NULL DEFAULT 2,
+        "amenities" text NOT NULL DEFAULT '',
+        "pricePerNightCfa" integer NOT NULL,
+        "cleaningFeeCfa" integer NOT NULL DEFAULT 0,
+        "minStayNights" integer NOT NULL DEFAULT 1,
+        "trustScore" double precision NOT NULL DEFAULT 0,
+        "ownerId" uuid NOT NULL,
+        "organizationId" uuid,
+        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
         "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        "resolvedAt" TIMESTAMP WITH TIME ZONE,
-        "closedAt" TIMESTAMP WITH TIME ZONE,
-        CONSTRAINT "UQ_reports_clientId" UNIQUE ("clientId"),
-        CONSTRAINT "PK_reports" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_reports_user" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL,
-        CONSTRAINT "FK_reports_organization" FOREIGN KEY ("assignedOrganizationId") REFERENCES "organizations"("id") ON DELETE SET NULL,
-        CONSTRAINT "FK_reports_assigned_user" FOREIGN KEY ("assignedUserId") REFERENCES "users"("id") ON DELETE SET NULL
+        CONSTRAINT "PK_properties" PRIMARY KEY ("id"),
+        CONSTRAINT "FK_properties_owner" FOREIGN KEY ("ownerId") REFERENCES "users"("id") ON DELETE CASCADE,
+        CONSTRAINT "FK_properties_organization" FOREIGN KEY ("organizationId") REFERENCES "organizations"("id") ON DELETE SET NULL
       );
     `);
 
-    // Index spatial GiST sur la localisation des signalements
+    // Index spatial GiST sur la localisation des biens
     await queryRunner.query(`
-      CREATE INDEX IF NOT EXISTS "IDX_reports_location_gist" ON "reports" USING GIST ("location");
+      CREATE INDEX IF NOT EXISTS "IDX_properties_location_gist" ON "properties" USING GIST ("location");
     `);
 
-    // 7. Table attachments
+    // 6. Table property_photos
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "attachments" (
+      CREATE TABLE IF NOT EXISTS "property_photos" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-        "reportId" uuid NOT NULL,
+        "propertyId" uuid NOT NULL,
         "url" text NOT NULL,
         "thumbnailUrl" text,
         "filename" character varying(255) NOT NULL,
         "mimeType" character varying(100) NOT NULL,
         "sizeBytes" integer NOT NULL,
+        "displayOrder" integer NOT NULL DEFAULT 0,
         "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        CONSTRAINT "PK_attachments" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_attachments_report" FOREIGN KEY ("reportId") REFERENCES "reports"("id") ON DELETE CASCADE
+        CONSTRAINT "PK_property_photos" PRIMARY KEY ("id"),
+        CONSTRAINT "FK_property_photos_property" FOREIGN KEY ("propertyId") REFERENCES "properties"("id") ON DELETE CASCADE
       );
     `);
 
-    // 8. Table status_history
+    // 7. Table bookings (réservations)
     await queryRunner.query(`
-      CREATE TABLE IF NOT EXISTS "status_history" (
+      CREATE TABLE IF NOT EXISTS "bookings" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-        "reportId" uuid NOT NULL,
-        "fromStatus" "report_status_enum",
-        "toStatus" "report_status_enum" NOT NULL,
-        "actorId" uuid,
-        "actorName" character varying(150),
-        "actorRole" "user_role_enum",
-        "comment" text,
+        "clientId" uuid,
+        "propertyId" uuid NOT NULL,
+        "guestUserId" uuid NOT NULL,
+        "checkInDate" date NOT NULL,
+        "checkOutDate" date NOT NULL,
+        "guestsCount" integer NOT NULL,
+        "nightsCount" integer NOT NULL,
+        "pricePerNightSnapshot" integer NOT NULL,
+        "cleaningFeeSnapshot" integer NOT NULL,
+        "totalAmountCfa" integer NOT NULL,
+        "status" "booking_status_enum" NOT NULL DEFAULT 'pending_payment',
+        "cancellationReason" character varying(500),
         "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        CONSTRAINT "PK_status_history" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_status_history_report" FOREIGN KEY ("reportId") REFERENCES "reports"("id") ON DELETE CASCADE,
-        CONSTRAINT "FK_status_history_actor" FOREIGN KEY ("actorId") REFERENCES "users"("id") ON DELETE SET NULL
+        "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+        CONSTRAINT "UQ_bookings_clientId" UNIQUE ("clientId"),
+        CONSTRAINT "PK_bookings" PRIMARY KEY ("id"),
+        CONSTRAINT "FK_bookings_property" FOREIGN KEY ("propertyId") REFERENCES "properties"("id") ON DELETE CASCADE,
+        CONSTRAINT "FK_bookings_guest" FOREIGN KEY ("guestUserId") REFERENCES "users"("id") ON DELETE CASCADE
       );
     `);
 
-    // 9. Table subscriptions
+    // Index composite pour les requêtes de chevauchement de dates
+    await queryRunner.query(`
+      CREATE INDEX IF NOT EXISTS "IDX_bookings_property_dates" ON "bookings" ("propertyId", "checkInDate", "checkOutDate");
+    `);
+
+    // 8. Table subscriptions
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "subscriptions" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -210,11 +197,12 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 10. Table payments
+    // 9. Table payments (sert un abonnement OU une réservation)
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "payments" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-        "subscriptionId" uuid NOT NULL,
+        "subscriptionId" uuid,
+        "bookingId" uuid,
         "amountCfa" integer NOT NULL,
         "paymentMethod" "payment_method_enum" NOT NULL,
         "status" "payment_status_enum" NOT NULL DEFAULT 'pending',
@@ -227,11 +215,12 @@ export class InitialMigration1700000000000 implements MigrationInterface {
         "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
         CONSTRAINT "UQ_payments_transactionReference" UNIQUE ("transactionReference"),
         CONSTRAINT "PK_payments" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_payments_subscription" FOREIGN KEY ("subscriptionId") REFERENCES "subscriptions"("id") ON DELETE CASCADE
+        CONSTRAINT "FK_payments_subscription" FOREIGN KEY ("subscriptionId") REFERENCES "subscriptions"("id") ON DELETE CASCADE,
+        CONSTRAINT "FK_payments_booking" FOREIGN KEY ("bookingId") REFERENCES "bookings"("id") ON DELETE CASCADE
       );
     `);
 
-    // 11. Table idempotency_keys
+    // 10. Table idempotency_keys
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "idempotency_keys" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -248,7 +237,7 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 12. Table refresh_tokens
+    // 11. Table refresh_tokens
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "refresh_tokens" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -265,7 +254,7 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 13. Table password_reset_tokens
+    // 12. Table password_reset_tokens
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "password_reset_tokens" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -280,7 +269,7 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 14. Table notifications
+    // 13. Table notifications
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "notifications" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -296,7 +285,7 @@ export class InitialMigration1700000000000 implements MigrationInterface {
       );
     `);
 
-    // 15. Table audit_logs
+    // 14. Table audit_logs
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "audit_logs" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -322,10 +311,9 @@ export class InitialMigration1700000000000 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE IF EXISTS "idempotency_keys" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "payments" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "subscriptions" CASCADE;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "status_history" CASCADE;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "attachments" CASCADE;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "reports" CASCADE;`);
-    await queryRunner.query(`DROP TABLE IF EXISTS "categories" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "bookings" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "property_photos" CASCADE;`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "properties" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "users" CASCADE;`);
     await queryRunner.query(`DROP TABLE IF EXISTS "organizations" CASCADE;`);
   }

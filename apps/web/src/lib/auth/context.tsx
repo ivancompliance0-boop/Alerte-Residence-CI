@@ -11,7 +11,6 @@ export interface AuthUser {
   phone?: string | null;
   role: UserRole;
   commune?: string | null;
-  residenceName?: string | null;
   organizationId?: string | null;
   organization?: {
     id: string;
@@ -104,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const now = new Date();
   const isPremium = user?.premiumUntil ? new Date(user.premiumUntil) > now : false;
   const isOrgEntitled = user?.organization?.entitledUntil ? new Date(user.organization.entitledUntil) > now : false;
-  const isPrivileged = user?.role === UserRole.ADMIN || user?.role === UserRole.MODERATOR;
+  const isPrivileged = user?.role === UserRole.ADMIN;
   const isPremiumOrOrg = isPremium || isOrgEntitled || isPrivileged;
 
   return (

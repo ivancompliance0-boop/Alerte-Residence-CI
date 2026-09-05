@@ -11,7 +11,8 @@ import {
 } from 'typeorm';
 import { UserRole } from '@alerte-residence/shared';
 import { Organization } from './organization.entity';
-import { Report } from './report.entity';
+import { Property } from './property.entity';
+import { Booking } from './booking.entity';
 import { RefreshToken } from './refresh-token.entity';
 import { Notification } from './notification.entity';
 
@@ -33,14 +34,11 @@ export class User {
   @Column({ type: 'varchar', length: 30, nullable: true })
   phone?: string | null;
 
-  @Column({ type: 'enum', enum: UserRole, default: UserRole.CITIZEN })
+  @Column({ type: 'enum', enum: UserRole, default: UserRole.TRAVELER })
   role!: UserRole;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   commune?: string | null;
-
-  @Column({ type: 'varchar', length: 150, nullable: true })
-  residenceName?: string | null;
 
   @Column({ type: 'uuid', nullable: true })
   organizationId?: string | null;
@@ -58,8 +56,11 @@ export class User {
   @Column({ type: 'timestamptz', nullable: true })
   lockedUntil?: Date | null;
 
-  @OneToMany(() => Report, (report) => report.user)
-  reports!: Report[];
+  @OneToMany(() => Property, (property) => property.owner)
+  properties!: Property[];
+
+  @OneToMany(() => Booking, (booking) => booking.guestUser)
+  bookings!: Booking[];
 
   @OneToMany(() => RefreshToken, (token) => token.user)
   refreshTokens!: RefreshToken[];

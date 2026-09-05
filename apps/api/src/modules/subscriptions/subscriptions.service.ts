@@ -51,7 +51,7 @@ export class SubscriptionsService {
     const isOrgEntitled = user.organization?.entitledUntil ? new Date(user.organization.entitledUntil) > now : false;
 
     return {
-      entitled: isUserPremium || isOrgEntitled || user.role === 'admin' || user.role === 'moderator',
+      entitled: isUserPremium || isOrgEntitled || user.role === 'admin',
       isUserPremium,
       isOrgEntitled,
       role: user.role,

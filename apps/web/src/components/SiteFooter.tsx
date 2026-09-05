@@ -62,28 +62,23 @@ export function SiteFooter() {
             </h3>
             <ul className="space-y-1.5">
               <li>
-                <Link href="/signaler" className="hover:text-brand-600 transition-colors">
-                  Déposer un signalement
+                <Link href="/recherche" className="hover:text-brand-600 transition-colors">
+                  Rechercher une résidence
                 </Link>
               </li>
               <li>
-                <Link href="/mes-signalements" className="hover:text-brand-600 transition-colors">
-                  Suivi de mes alertes
+                <Link href="/mes-reservations" className="hover:text-brand-600 transition-colors">
+                  Suivi de mes réservations
                 </Link>
               </li>
               <li>
-                <Link href="/tableau-de-bord" className="hover:text-brand-600 transition-colors">
-                  Espace Syndics &amp; Entreprises
+                <Link href="/proprietaire/annonces" className="hover:text-brand-600 transition-colors">
+                  Espace Propriétaires &amp; Agences
                 </Link>
               </li>
               <li>
                 <Link href="/abonnement" className="hover:text-brand-600 transition-colors">
                   Tarifs &amp; Abonnements
-                </Link>
-              </li>
-              <li>
-                <Link href="/hors-ligne" className="hover:text-brand-600 transition-colors">
-                  Mode hors-ligne (PWA)
                 </Link>
               </li>
             </ul>

@@ -22,17 +22,17 @@ Alerte Résidence CI/
 
 ## 2. API Backend (`apps/api`)
 
-- **Idempotence stricte** : Intercepteur `@Idempotent()` + table `idempotency_keys` garantissant qu'aucun rejeu réseau ou synchronisation différée ne crée de doublon.
-- **Base de données & SIG** : PostgreSQL 16 + extension **PostGIS**. Colonne `reports.location geometry(Point,4326)` avec index **GiST**. Détection automatique de doublon via `ST_DWithin` (rayon 75 m, fenêtre 72 h).
+- **Idempotence stricte** : Intercepteur `@Idempotent()` + table `idempotency_keys` garantissant qu'aucun rejeu réseau (double clic, retry client) ne crée de réservation en double.
+- **Base de données & SIG** : PostgreSQL 16 + extension **PostGIS**. Colonne `properties.location geometry(Point,4326)` avec index **GiST** pour la recherche par zone géographique (bbox).
 - **Sécurité & Authentification** : JWT Access + Refresh token haché à rotation en BDD, verrouillage de compte après 5 tentatives échouées, Throttler / Rate-limiting, réinitialisation de mot de passe sécurisée par jeton signé à usage unique.
-- **Stockage Pièces Jointes** : Interface `StorageProvider` (S3/MinIO compatible Supabase Storage avec URLs signées + fallback disque local pour le dev).
-- **Passerelle de Paiement** : Interface `PaymentGateway` supportant **CinetPay** (Wave, Orange Money, MTN MoMo, Moov Money, Visa/Mastercard) et `MockGateway` avec simulateur interactif.
-- **Moteur SLA & Escalade** : Service de surveillance des délais de traitement selon la gravité (alertes critiques prioritaires), escalade automatique et relances.
+- **Stockage des Photos d'Annonces** : Interface `StorageProvider` (S3/MinIO compatible Supabase Storage avec URLs signées + fallback disque local pour le dev).
+- **Passerelle de Paiement** : Interface `PaymentGateway` supportant **CinetPay** (Wave, Orange Money, MTN MoMo, Moov Money, Visa/Mastercard) et `MockGateway` avec simulateur interactif — réutilisée pour les paiements de réservation (séjour) et d'abonnement SaaS propriétaire.
+- **Moteur de Réservation** : Détection de chevauchement de dates par bien (sous-requête sur les statuts `pending_payment`/`confirmed`), calcul du prix à la réservation (nuitées × tarif + frais de ménage figés au moment de la réservation), et machine à états `pending_payment → confirmed/cancelled → completed`.
 
 ---
 
 ## 3. Frontend PWA (`apps/web`)
 
-- **PWA & Offline-First** : Service Worker (`sw.js`) pour le pré-cache de la coquille applicative, et **IndexedDB** (`idb`) pour la file d'attente sortante (*outbox*).
+- **PWA** : Service Worker (`sw.js`) pour le pré-cache de la coquille applicative et une page de secours `/hors-ligne` en cas de perte de connexion. La recherche, la réservation et le paiement nécessitant une disponibilité et un tarif à jour, ils ne sont pas mis en file d'attente hors-ligne — voir [docs/HORS-LIGNE.md](./HORS-LIGNE.md).
 - **Cartographie** : `react-leaflet` et tuiles OpenStreetMap avec géolocalisation GPS instantanée.
 - **Expérience Utilisateur & Design System** : Interface moderne en verres translucides (*glassmorphism*), palette aux couleurs de la Côte d'Ivoire (Émeraude, Ambre, Ardoise), thème sombre et clair, responsive mobile-first.

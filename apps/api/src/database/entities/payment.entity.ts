@@ -10,18 +10,26 @@ import {
 } from 'typeorm';
 import { PaymentMethod, PaymentStatus } from '@alerte-residence/shared';
 import { Subscription } from './subscription.entity';
+import { Booking } from './booking.entity';
 
 @Entity('payments')
 export class Payment {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ type: 'uuid' })
-  subscriptionId!: string;
+  @Column({ type: 'uuid', nullable: true })
+  subscriptionId?: string | null;
 
-  @ManyToOne(() => Subscription, (sub) => sub.payments, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Subscription, (sub) => sub.payments, { nullable: true, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'subscriptionId' })
-  subscription!: Subscription;
+  subscription?: Subscription | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  bookingId?: string | null;
+
+  @ManyToOne(() => Booking, { nullable: true, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'bookingId' })
+  booking?: Booking | null;
 
   @Column({ type: 'int' })
   amountCfa!: number;

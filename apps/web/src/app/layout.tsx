@@ -3,7 +3,6 @@ import './globals.css';
 import { AuthProvider } from '../lib/auth/context';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
-import { OfflineBanner } from '../components/OfflineBanner';
 
 export const metadata: Metadata = {
   title: 'Alerte Résidence 360 — Résidences Meublées & Gestion Locative en Côte d\'Ivoire',
@@ -39,7 +38,6 @@ export default function RootLayout({
       </head>
       <body>
         <AuthProvider>
-          <OfflineBanner />
           <SiteHeader />
           <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
             {children}

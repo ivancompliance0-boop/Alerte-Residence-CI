@@ -9,7 +9,7 @@ import { UserRole } from '@alerte-residence/shared';
 export class MetricsController {
   constructor(private readonly metricsService: MetricsService) {}
 
-  @Roles(UserRole.ADMIN, UserRole.MODERATOR)
+  @Roles(UserRole.ADMIN)
   @Get('product')
   async getProductMetrics() {
     return this.metricsService.getProductMetrics();

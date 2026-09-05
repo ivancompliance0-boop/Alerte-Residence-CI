@@ -1,12 +1,13 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Payment, Subscription, User, Organization, Notification } from '../../database/entities';
+import { Payment, Subscription, User, Organization, Booking, Notification } from '../../database/entities';
 import {
   CreateSubscriptionDto,
   SubscriptionPlan,
   SubscriptionStatus,
   PaymentMethod,
   PaymentStatus,
+  BookingStatus,
 } from '@alerte-residence/shared';
 import { CinetPayGateway } from './gateways/cinetpay.gateway';
 import { MockGateway } from './gateways/mock.gateway';
@@ -37,12 +38,12 @@ export class PaymentsService {
     const transactionRef = `ARCI_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
 
     let organizationId = user.organizationId || null;
-    if (!organizationId && dto.organizationName) {
+    if (!organizationId && dto.agencyName) {
       const org = await orgRepo.save(
         orgRepo.create({
-          name: dto.organizationName,
-          sector: 'Gestion Immobilière',
-          type: 'syndic',
+          name: dto.agencyName,
+          sector: 'Agence Immobilière & Conciergerie',
+          type: 'agency',
           contactEmail: user.email,
           subscriptionPlan: dto.plan,
         }),
@@ -102,9 +103,54 @@ export class PaymentsService {
     };
   }
 
+  async createBookingCheckout(booking: Booking, paymentMethod: PaymentMethod, phoneNumber: string | undefined, user: any) {
+    const payRepo = this.dataSource.getRepository(Payment);
+    const transactionRef = `ARCI_BK_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+    await payRepo.save(
+      payRepo.create({
+        bookingId: booking.id,
+        amountCfa: booking.totalAmountCfa,
+        paymentMethod,
+        status: PaymentStatus.PENDING,
+        transactionReference: transactionRef,
+        phoneNumber: phoneNumber || user.phone,
+      }),
+    );
+
+    const returnUrl = process.env.PAYMENT_RETURN_URL
+      ? process.env.PAYMENT_RETURN_URL.replace('/abonnement/retour', '/reservation/retour')
+      : 'http://localhost:3000/reservation/retour';
+    const notifyUrl = process.env.PAYMENT_NOTIFY_URL || 'http://localhost:3001/payments/webhook/cinetpay';
+
+    const session = await this.gateway.initiatePayment({
+      transactionReference: transactionRef,
+      amountCfa: booking.totalAmountCfa,
+      description: `Réservation Alerte Résidence CI — ${booking.nightsCount} nuit(s)`,
+      customerName: user.fullName,
+      customerEmail: user.email,
+      customerPhone: phoneNumber || user.phone,
+      paymentMethod,
+      returnUrl,
+      notifyUrl,
+      metadata: {
+        bookingId: booking.id,
+        userId: user.id,
+      },
+    });
+
+    return {
+      bookingId: booking.id,
+      transactionReference: transactionRef,
+      amountCfa: booking.totalAmountCfa,
+      paymentUrl: session.paymentUrl,
+    };
+  }
+
   async handleWebhook(headers: Record<string, any>, body: Record<string, any>) {
     const payRepo = this.dataSource.getRepository(Payment);
     const subRepo = this.dataSource.getRepository(Subscription);
+    const bookingRepo = this.dataSource.getRepository(Booking);
     const userRepo = this.dataSource.getRepository(User);
     const orgRepo = this.dataSource.getRepository(Organization);
     const notifRepo = this.dataSource.getRepository(Notification);
@@ -117,7 +163,7 @@ export class PaymentsService {
 
     const payment = await payRepo.findOne({
       where: { transactionReference: verification.transactionReference },
-      relations: ['subscription'],
+      relations: ['subscription', 'booking', 'booking.property'],
     });
 
     if (!payment) {
@@ -131,6 +177,57 @@ export class PaymentsService {
     payment.errorMessage = verification.errorMessage || null;
     payment.rawGatewayResponse = verification.rawPayload || body;
     await payRepo.save(payment);
+
+    if (payment.bookingId) {
+      const booking = payment.booking;
+      if (!booking) return { status: 'ok' };
+
+      if (verification.status === PaymentStatus.SUCCESS) {
+        booking.status = BookingStatus.CONFIRMED;
+        await bookingRepo.save(booking);
+
+        const ownerId = booking.property?.ownerId;
+        if (ownerId) {
+          await notifRepo.save(
+            notifRepo.create({
+              userId: ownerId,
+              title: 'Nouvelle réservation confirmée !',
+              content: `Une réservation du ${booking.checkInDate} au ${booking.checkOutDate} vient d'être payée et confirmée.`,
+              type: 'success',
+              link: '/proprietaire/annonces',
+            }),
+          );
+        }
+
+        await this.auditService.log({
+          action: 'BOOKING_PAYMENT_SUCCESS',
+          entityName: 'Booking',
+          entityId: booking.id,
+          userId: booking.guestUserId,
+          details: {
+            amountCfa: payment.amountCfa,
+            transactionReference: payment.transactionReference,
+          },
+        });
+      } else if (verification.status === PaymentStatus.FAILED) {
+        booking.status = BookingStatus.CANCELLED;
+        booking.cancellationReason = 'Échec du paiement';
+        await bookingRepo.save(booking);
+
+        await this.auditService.log({
+          action: 'BOOKING_PAYMENT_FAILED',
+          entityName: 'Booking',
+          entityId: booking.id,
+          userId: booking.guestUserId,
+          details: {
+            errorMessage: verification.errorMessage,
+            transactionReference: payment.transactionReference,
+          },
+        });
+      }
+
+      return { status: 'processed', paymentStatus: payment.status };
+    }
 
     const subscription = payment.subscription;
     if (!subscription) return { status: 'ok' };
@@ -220,19 +317,19 @@ export class PaymentsService {
   }
 
   private calculatePlanPriceCfa(plan: SubscriptionPlan, months: number): number {
-    let monthlyPrice = 2000; // Citoyen Premium : 2 000 FCFA / mois
+    let monthlyPrice = 5000; // Propriétaire Starter (1 bien) : 5 000 FCFA / mois
     switch (plan) {
-      case SubscriptionPlan.CITIZEN_PREMIUM:
-        monthlyPrice = 2000;
+      case SubscriptionPlan.OWNER_STARTER:
+        monthlyPrice = 5000;
         break;
-      case SubscriptionPlan.SYNDIC_RESIDENCE:
-        monthlyPrice = 25000; // 25 000 FCFA / mois pour une résidence/syndic
+      case SubscriptionPlan.OWNER_PRO:
+        monthlyPrice = 15000; // Propriétaire Pro (plusieurs biens) : 15 000 FCFA / mois
         break;
-      case SubscriptionPlan.ORGANIZATION_PRO:
-        monthlyPrice = 65000; // 65 000 FCFA / mois pour entreprise
+      case SubscriptionPlan.AGENCY_BUSINESS:
+        monthlyPrice = 45000; // Agence / conciergerie : 45 000 FCFA / mois
         break;
-      case SubscriptionPlan.COLLECTIVITY_INSTITUTION:
-        monthlyPrice = 150000; // 150 000 FCFA / mois pour mairie/collectivité
+      case SubscriptionPlan.ENTERPRISE_B2B:
+        monthlyPrice = 150000; // Entreprise / institution B2B : 150 000 FCFA / mois
         break;
     }
 
@@ -248,14 +345,14 @@ export class PaymentsService {
 
   private getPlanLabel(plan: SubscriptionPlan): string {
     switch (plan) {
-      case SubscriptionPlan.CITIZEN_PREMIUM:
-        return 'Citoyen Premium';
-      case SubscriptionPlan.SYNDIC_RESIDENCE:
-        return 'Syndic & Résidence';
-      case SubscriptionPlan.ORGANIZATION_PRO:
-        return 'Organisation & Entreprise Pro';
-      case SubscriptionPlan.COLLECTIVITY_INSTITUTION:
-        return 'Mairie & Institution';
+      case SubscriptionPlan.OWNER_STARTER:
+        return 'Propriétaire Starter';
+      case SubscriptionPlan.OWNER_PRO:
+        return 'Propriétaire Pro';
+      case SubscriptionPlan.AGENCY_BUSINESS:
+        return 'Agence & Conciergerie';
+      case SubscriptionPlan.ENTERPRISE_B2B:
+        return 'Entreprise & Institution';
       default:
         return plan;
     }

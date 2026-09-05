@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, UsePipes, HttpCode, HttpStatus, Get, UseGuards } from '@nestjs/common';
+import { Controller, Post, Body, Req, HttpCode, HttpStatus, Get } from '@nestjs/common';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
 import { Public, CurrentUser } from '../../common/decorators';
@@ -20,8 +20,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @UsePipes(new ZodValidationPipe(RegisterSchema))
-  async register(@Body() dto: RegisterDto, @Req() req: Request) {
+  async register(@Body(new ZodValidationPipe(RegisterSchema)) dto: RegisterDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     return this.authService.register(dto, ip);
   }
@@ -29,8 +28,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @UsePipes(new ZodValidationPipe(LoginSchema))
-  async login(@Body() dto: LoginDto, @Req() req: Request) {
+  async login(@Body(new ZodValidationPipe(LoginSchema)) dto: LoginDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'];
     return this.authService.login(dto, userAgent, ip);
@@ -48,8 +46,7 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
-  @UsePipes(new ZodValidationPipe(ForgotPasswordSchema))
-  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+  async forgotPassword(@Body(new ZodValidationPipe(ForgotPasswordSchema)) dto: ForgotPasswordDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     return this.authService.forgotPassword(dto, ip);
   }
@@ -57,8 +54,7 @@ export class AuthController {
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
-  @UsePipes(new ZodValidationPipe(ResetPasswordSchema))
-  async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: Request) {
+  async resetPassword(@Body(new ZodValidationPipe(ResetPasswordSchema)) dto: ResetPasswordDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     return this.authService.resetPassword(dto, ip);
   }

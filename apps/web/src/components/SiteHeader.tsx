@@ -6,13 +6,12 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '../lib/auth/context';
 import { UserRole } from '@alerte-residence/shared';
 import {
-  ShieldAlert,
-  PlusCircle,
-  ListFilter,
+  Home,
+  Search,
+  CalendarCheck,
+  Building2,
   BarChart3,
-  SlidersHorizontal,
   CreditCard,
-  User,
   LogOut,
   Menu,
   X,
@@ -22,21 +21,32 @@ import { cn } from '../lib/utils';
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, logout, isPremiumOrOrg } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isHost = user?.role === UserRole.OWNER || user?.role === UserRole.AGENCY_STAFF || user?.role === UserRole.ADMIN;
+
   const navLinks = [
-    { href: '/', label: 'Accueil' },
-    { href: '/signaler', label: 'Signaler', icon: PlusCircle, highlight: true },
-    { href: '/mes-signalements', label: 'Mes Signalements', icon: ListFilter, authOnly: false },
-    ...(user?.role === UserRole.MODERATOR || user?.role === UserRole.ADMIN
-      ? [{ href: '/moderation', label: 'Modération', icon: SlidersHorizontal }]
-      : []),
-    ...(user?.role === UserRole.ORG_MEMBER || user?.role === UserRole.ADMIN || user?.role === UserRole.MODERATOR
-      ? [{ href: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 }]
-      : []),
-    { href: '/abonnement', label: 'Tarifs & Pro', icon: CreditCard },
+    { href: '/', label: 'Accueil', icon: Home },
+    { href: '/recherche', label: 'Rechercher', icon: Search, highlight: true },
+    ...(user ? [{ href: '/mes-reservations', label: 'Mes réservations', icon: CalendarCheck }] : []),
+    ...(isHost ? [{ href: '/proprietaire/annonces', label: 'Mes annonces', icon: Building2 }] : []),
+    ...(isHost ? [{ href: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 }] : []),
+    { href: '/abonnement', label: 'Espace Pro', icon: CreditCard },
   ];
+
+  const roleLabel = (role?: UserRole) => {
+    switch (role) {
+      case UserRole.ADMIN:
+        return 'Administrateur';
+      case UserRole.AGENCY_STAFF:
+        return 'Agence / Conciergerie';
+      case UserRole.OWNER:
+        return 'Propriétaire';
+      default:
+        return 'Voyageur';
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl transition-all">
@@ -44,7 +54,7 @@ export function SiteHeader() {
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2.5 group">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 via-brand-600 to-brand-400 flex items-center justify-center text-white shadow-glow group-hover:scale-105 transition-transform">
-            <ShieldAlert className="w-6 h-6" />
+            <Building2 className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -93,17 +103,7 @@ export function SiteHeader() {
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[140px]">
                   {user.fullName}
                 </span>
-                <span className="text-[10px] text-slate-500 capitalize">
-                  {user.role === UserRole.ADMIN
-                    ? 'Administrateur'
-                    : user.role === UserRole.MODERATOR
-                    ? 'Modérateur'
-                    : user.role === UserRole.ORG_MEMBER
-                    ? 'Syndic / Pro'
-                    : isPremiumOrOrg
-                    ? 'Citoyen Premium ⭐'
-                    : 'Citoyen / Résident'}
-                </span>
+                <span className="text-[10px] text-slate-500 capitalize">{roleLabel(user.role)}</span>
               </div>
 
               <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/80 text-brand-800 dark:text-brand-200 font-bold text-xs flex items-center justify-center border border-brand-300 dark:border-brand-700">

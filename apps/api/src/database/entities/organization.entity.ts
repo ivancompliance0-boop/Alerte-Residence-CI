@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { SubscriptionPlan } from '@alerte-residence/shared';
 import { User } from './user.entity';
-import { Report } from './report.entity';
+import { Property } from './property.entity';
 import { Subscription } from './subscription.entity';
 
 @Entity('organizations')
@@ -22,8 +22,8 @@ export class Organization {
   @Column({ type: 'varchar', length: 100 })
   sector!: string;
 
-  @Column({ type: 'varchar', length: 50, default: 'syndic' })
-  type!: 'syndic' | 'public_utility' | 'municipality' | 'private_service';
+  @Column({ type: 'varchar', length: 50, default: 'agency' })
+  type!: 'agency' | 'individual_owner';
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   commune?: string | null;
@@ -37,14 +37,14 @@ export class Organization {
   @Column({ type: 'timestamptz', nullable: true })
   entitledUntil?: Date | null;
 
-  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.SYNDIC_RESIDENCE })
+  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.OWNER_STARTER })
   subscriptionPlan!: SubscriptionPlan;
 
   @OneToMany(() => User, (user) => user.organization)
   members!: User[];
 
-  @OneToMany(() => Report, (report) => report.assignedOrganization)
-  assignedReports!: Report[];
+  @OneToMany(() => Property, (property) => property.organization)
+  managedProperties!: Property[];
 
   @OneToMany(() => Subscription, (sub) => sub.organization)
   subscriptions!: Subscription[];

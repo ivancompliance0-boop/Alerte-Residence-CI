@@ -1,182 +1,180 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Report } from '../../database/entities';
-import { ReportStatus, UserRole, DashboardSummary } from '@alerte-residence/shared';
+import { Booking, Property } from '../../database/entities';
+import { UserRole, BookingStatus, DashboardSummary } from '@alerte-residence/shared';
 
 @Injectable()
 export class DashboardsService {
   constructor(private dataSource: DataSource) {}
 
-  async getSummary(user: any, filters: { commune?: string; category?: string; organizationId?: string }): Promise<DashboardSummary> {
-    const reportRepo = this.dataSource.getRepository(Report);
+  async getSummary(user: any, filters: { commune?: string; organizationId?: string }): Promise<DashboardSummary> {
+    const bookingRepo = this.dataSource.getRepository(Booking);
+    const propertyRepo = this.dataSource.getRepository(Property);
 
-    const query = reportRepo.createQueryBuilder('r');
-
-    // Cloisonnement par organisation si membre d'organisation
-    if (user.role === UserRole.ORG_MEMBER && user.organizationId) {
-      query.andWhere('r.assignedOrganizationId = :orgId', { orgId: user.organizationId });
+    const propertyQuery = propertyRepo.createQueryBuilder('p');
+    if (user.role === UserRole.AGENCY_STAFF && user.organizationId) {
+      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: user.organizationId });
     } else if (filters.organizationId) {
-      query.andWhere('r.assignedOrganizationId = :orgId', { orgId: filters.organizationId });
+      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: filters.organizationId });
+    } else if (user.role === UserRole.OWNER) {
+      propertyQuery.andWhere('p.ownerId = :ownerId', { ownerId: user.id });
     }
-
     if (filters.commune) {
-      query.andWhere('LOWER(r.commune) = LOWER(:commune)', { commune: filters.commune });
+      propertyQuery.andWhere('LOWER(p.commune) = LOWER(:commune)', { commune: filters.commune });
+    }
+    const properties = await propertyQuery.getMany();
+    const propertyIds = properties.map((p) => p.id);
+
+    const totalProperties = properties.length;
+    const publishedProperties = properties.filter((p) => p.status === 'published').length;
+
+    if (propertyIds.length === 0) {
+      return {
+        totalProperties,
+        publishedProperties,
+        totalBookings: 0,
+        confirmedBookings: 0,
+        completedBookings: 0,
+        cancelledBookings: 0,
+        totalRevenueCfa: 0,
+        occupancyRate: 0,
+        byCommune: {},
+        recentTrends: [],
+      };
     }
 
-    if (filters.category) {
-      query.andWhere('r.category = :category', { category: filters.category });
-    }
+    const bookings = await bookingRepo
+      .createQueryBuilder('b')
+      .leftJoinAndSelect('b.property', 'p')
+      .where('b.propertyId IN (:...propertyIds)', { propertyIds })
+      .getMany();
 
-    const reports = await query.getMany();
+    const totalBookings = bookings.length;
+    const confirmedBookings = bookings.filter((b) => b.status === BookingStatus.CONFIRMED).length;
+    const completedBookings = bookings.filter((b) => b.status === BookingStatus.COMPLETED).length;
+    const cancelledBookings = bookings.filter((b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REJECTED).length;
 
-    const totalReports = reports.length;
-    let pendingReports = 0;
-    let inProgressReports = 0;
-    let resolvedReports = 0;
-    let rejectedReports = 0;
-    let totalResolutionHours = 0;
-    let resolvedWithinSlaCount = 0;
+    const revenueBookings = bookings.filter((b) => b.status === BookingStatus.CONFIRMED || b.status === BookingStatus.COMPLETED);
+    const totalRevenueCfa = revenueBookings.reduce((sum, b) => sum + b.totalAmountCfa, 0);
 
-    const byCategory: Record<string, number> = {};
-    const bySeverity: Record<string, number> = {};
+    // Taux d'occupation approximatif sur les 30 derniers jours (nuits réservées / nuits disponibles)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const bookedNightsLast30Days = revenueBookings
+      .filter((b) => new Date(b.checkInDate) >= thirtyDaysAgo)
+      .reduce((sum, b) => sum + b.nightsCount, 0);
+    const availableNights = totalProperties * 30;
+    const occupancyRate = availableNights > 0 ? Math.round((bookedNightsLast30Days / availableNights) * 100) : 0;
+
     const byCommune: Record<string, number> = {};
-
-    for (const r of reports) {
-      // Statuts
-      if ([ReportStatus.SUBMITTED, ReportStatus.TRIAGING, ReportStatus.VALIDATED].includes(r.status)) {
-        pendingReports++;
-      } else if ([ReportStatus.ASSIGNED, ReportStatus.IN_PROGRESS].includes(r.status)) {
-        inProgressReports++;
-      } else if ([ReportStatus.RESOLVED, ReportStatus.CLOSED].includes(r.status)) {
-        resolvedReports++;
-
-        // Calcul durée de résolution
-        const resolvedDate = r.resolvedAt || r.closedAt || r.updatedAt;
-        const durationHours = Math.max(0, (resolvedDate.getTime() - r.submittedAt.getTime()) / (1000 * 3600));
-        totalResolutionHours += durationHours;
-
-        // Respect SLA
-        if (r.slaDeadline && resolvedDate <= r.slaDeadline) {
-          resolvedWithinSlaCount++;
-        }
-      } else if (r.status === ReportStatus.REJECTED) {
-        rejectedReports++;
-      }
-
-      // Par catégorie
-      byCategory[r.category] = (byCategory[r.category] || 0) + 1;
-
-      // Par sévérité
-      bySeverity[r.severity] = (bySeverity[r.severity] || 0) + 1;
-
-      // Par commune
-      const c = r.commune || 'Autre';
+    for (const b of bookings) {
+      const c = b.property?.commune || 'Autre';
       byCommune[c] = (byCommune[c] || 0) + 1;
     }
 
-    const averageResolutionTimeHours = resolvedReports > 0 ? Math.round((totalResolutionHours / resolvedReports) * 10) / 10 : 0;
-    const slaComplianceRate = resolvedReports > 0 ? Math.round((resolvedWithinSlaCount / resolvedReports) * 100) : 100;
-
     // Tendances sur les 7 derniers jours
-    const recentTrends: { date: string; submitted: number; resolved: number }[] = [];
+    const recentTrends: { date: string; bookings: number; revenueCfa: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
 
-      const submittedCount = reports.filter((r) => r.submittedAt.toISOString().startsWith(dateStr)).length;
-      const resolvedCount = reports.filter((r) => (r.resolvedAt && r.resolvedAt.toISOString().startsWith(dateStr))).length;
+      const dayBookings = bookings.filter((b) => b.createdAt.toISOString().startsWith(dateStr));
+      const dayRevenue = dayBookings
+        .filter((b) => b.status === BookingStatus.CONFIRMED || b.status === BookingStatus.COMPLETED)
+        .reduce((sum, b) => sum + b.totalAmountCfa, 0);
 
       recentTrends.push({
         date: dateStr,
-        submitted: submittedCount,
-        resolved: resolvedCount,
+        bookings: dayBookings.length,
+        revenueCfa: dayRevenue,
       });
     }
 
     return {
-      totalReports,
-      pendingReports,
-      inProgressReports,
-      resolvedReports,
-      rejectedReports,
-      averageResolutionTimeHours,
-      slaComplianceRate,
-      byCategory,
-      bySeverity,
+      totalProperties,
+      publishedProperties,
+      totalBookings,
+      confirmedBookings,
+      completedBookings,
+      cancelledBookings,
+      totalRevenueCfa,
+      occupancyRate,
       byCommune,
       recentTrends,
     };
   }
 
-  async exportData(user: any, filters: { commune?: string; category?: string; status?: string; format?: 'csv' | 'json' }) {
-    const reportRepo = this.dataSource.getRepository(Report);
-    const query = reportRepo
-      .createQueryBuilder('r')
-      .leftJoinAndSelect('r.assignedOrganization', 'org')
-      .orderBy('r.submittedAt', 'DESC')
-      .limit(5000); // Utiliser .limit() pour éviter le bug SELECT DISTINCT de TypeORM
+  async exportData(user: any, filters: { commune?: string; status?: string; format?: 'csv' | 'json' }) {
+    const bookingRepo = this.dataSource.getRepository(Booking);
+    const propertyRepo = this.dataSource.getRepository(Property);
 
-    if (user.role === UserRole.ORG_MEMBER && user.organizationId) {
-      query.andWhere('r.assignedOrganizationId = :orgId', { orgId: user.organizationId });
+    const propertyQuery = propertyRepo.createQueryBuilder('p');
+    if (user.role === UserRole.AGENCY_STAFF && user.organizationId) {
+      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: user.organizationId });
+    } else if (user.role === UserRole.OWNER) {
+      propertyQuery.andWhere('p.ownerId = :ownerId', { ownerId: user.id });
     }
+    const properties = await propertyQuery.getMany();
+    const propertyIds = properties.map((p) => p.id);
+
+    if (propertyIds.length === 0) {
+      return filters.format === 'json' ? [] : '';
+    }
+
+    const query = bookingRepo
+      .createQueryBuilder('b')
+      .leftJoinAndSelect('b.property', 'p')
+      .where('b.propertyId IN (:...propertyIds)', { propertyIds })
+      .orderBy('b.createdAt', 'DESC')
+      .limit(5000);
 
     if (filters.commune) {
-      query.andWhere('LOWER(r.commune) = LOWER(:commune)', { commune: filters.commune });
-    }
-
-    if (filters.category) {
-      query.andWhere('r.category = :category', { category: filters.category });
+      query.andWhere('LOWER(p.commune) = LOWER(:commune)', { commune: filters.commune });
     }
 
     if (filters.status) {
-      query.andWhere('r.status = :status', { status: filters.status });
+      query.andWhere('b.status = :status', { status: filters.status });
     }
 
-    const reports = await query.getMany();
+    const bookings = await query.getMany();
 
     if (filters.format === 'json') {
-      return reports.map((r) => ({
-        id: r.id,
-        title: r.title,
-        description: r.description,
-        category: r.category,
-        severity: r.severity,
-        status: r.status,
-        commune: r.commune,
-        residenceName: r.residenceName,
-        addressDetails: r.addressDetails,
-        assignedOrganization: r.assignedOrganization?.name || 'Non assigné',
-        submittedAt: r.submittedAt,
-        resolvedAt: r.resolvedAt,
+      return bookings.map((b) => ({
+        id: b.id,
+        property: b.property?.title,
+        commune: b.property?.commune,
+        checkInDate: b.checkInDate,
+        checkOutDate: b.checkOutDate,
+        guestsCount: b.guestsCount,
+        totalAmountCfa: b.totalAmountCfa,
+        status: b.status,
+        createdAt: b.createdAt,
       }));
     }
 
-    // Export CSV
     const headers = [
       'ID',
-      'Titre',
-      'Catégorie',
-      'Gravité',
-      'Statut',
+      'Annonce',
       'Commune',
-      'Résidence',
-      'Organisation Assignée',
-      'Date Dépôt',
-      'Date Résolution',
+      'Arrivée',
+      'Départ',
+      'Voyageurs',
+      'Montant (FCFA)',
+      'Statut',
+      'Date de réservation',
     ];
 
-    const rows = reports.map((r) => [
-      `"${r.id}"`,
-      `"${(r.title || '').replace(/"/g, '""')}"`,
-      `"${r.category}"`,
-      `"${r.severity}"`,
-      `"${r.status}"`,
-      `"${(r.commune || '').replace(/"/g, '""')}"`,
-      `"${(r.residenceName || '').replace(/"/g, '""')}"`,
-      `"${(r.assignedOrganization?.name || '').replace(/"/g, '""')}"`,
-      `"${r.submittedAt ? r.submittedAt.toISOString() : ''}"`,
-      `"${r.resolvedAt ? r.resolvedAt.toISOString() : ''}"`,
+    const rows = bookings.map((b) => [
+      `"${b.id}"`,
+      `"${(b.property?.title || '').replace(/"/g, '""')}"`,
+      `"${(b.property?.commune || '').replace(/"/g, '""')}"`,
+      `"${b.checkInDate}"`,
+      `"${b.checkOutDate}"`,
+      `"${b.guestsCount}"`,
+      `"${b.totalAmountCfa}"`,
+      `"${b.status}"`,
+      `"${b.createdAt.toISOString()}"`,
     ]);
 
     const csvContent = [headers.join(';'), ...rows.map((row) => row.join(';'))].join('\n');

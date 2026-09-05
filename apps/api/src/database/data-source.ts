@@ -5,10 +5,9 @@ import * as path from 'path';
 import {
   User,
   Organization,
-  Report,
-  Attachment,
-  StatusHistory,
-  Category,
+  Property,
+  PropertyPhoto,
+  Booking,
   Subscription,
   Payment,
   IdempotencyKey,
@@ -18,7 +17,12 @@ import {
   AuditLog,
 } from './entities';
 
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+// Cherche le .env à la racine du monorepo, quelle que soit la profondeur de nesting :
+// ts-node exécute depuis apps/api/src/database (3 niveaux au-dessus de la racine),
+// le build compilé nest depuis apps/api/dist/apps/api/src/database (7 niveaux au-dessus).
+for (const candidate of ['../../../.env', '../../../../../../../.env']) {
+  dotenv.config({ path: path.resolve(__dirname, candidate) });
+}
 dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -36,10 +40,9 @@ export const dataSourceOptions: DataSourceOptions = {
   entities: [
     User,
     Organization,
-    Report,
-    Attachment,
-    StatusHistory,
-    Category,
+    Property,
+    PropertyPhoto,
+    Booking,
     Subscription,
     Payment,
     IdempotencyKey,
@@ -55,4 +58,3 @@ export const dataSourceOptions: DataSourceOptions = {
 };
 
 export const AppDataSource = new DataSource(dataSourceOptions);
-export default AppDataSource;

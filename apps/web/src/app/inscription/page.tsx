@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldAlert, Lock, Mail, User, Phone, Building, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { Lock, Mail, User, Phone, Sparkles, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../lib/auth/context';
 import { UserRole } from '@alerte-residence/shared';
 
@@ -15,10 +15,9 @@ export default function InscriptionPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>(UserRole.CITIZEN);
+  const [role, setRole] = useState<UserRole>(UserRole.TRAVELER);
   const [commune, setCommune] = useState('Cocody');
-  const [residenceName, setResidenceName] = useState('');
-  const [organizationName, setOrganizationName] = useState('');
+  const [agencyName, setAgencyName] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -41,8 +40,7 @@ export default function InscriptionPage() {
         password,
         role,
         commune,
-        residenceName: residenceName || undefined,
-        organizationName: organizationName || undefined,
+        agencyName: agencyName || undefined,
       });
 
       router.push('/');
@@ -63,7 +61,7 @@ export default function InscriptionPage() {
           Créer votre compte
         </h1>
         <p className="text-xs text-slate-500">
-          Rejoignez le réseau citoyen et résidentiel de vigilance en Côte d&apos;Ivoire
+          Rejoignez la marketplace des résidences meublées vérifiées en Côte d&apos;Ivoire
         </p>
       </div>
 
@@ -80,25 +78,25 @@ export default function InscriptionPage() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setRole(UserRole.CITIZEN)}
+              onClick={() => setRole(UserRole.TRAVELER)}
               className={`p-2.5 rounded-xl text-xs font-bold border transition-all ${
-                role === UserRole.CITIZEN
+                role === UserRole.TRAVELER
                   ? 'bg-brand-50 border-brand-500 text-brand-800 dark:bg-brand-950 dark:text-brand-300 shadow-sm'
                   : 'border-slate-200 dark:border-slate-800 text-slate-600'
               }`}
             >
-              🙋 Citoyen / Résident
+              🧳 Voyageur
             </button>
             <button
               type="button"
-              onClick={() => setRole(UserRole.ORG_MEMBER)}
+              onClick={() => setRole(UserRole.OWNER)}
               className={`p-2.5 rounded-xl text-xs font-bold border transition-all ${
-                role === UserRole.ORG_MEMBER
+                role === UserRole.OWNER
                   ? 'bg-brand-50 border-brand-500 text-brand-800 dark:bg-brand-950 dark:text-brand-300 shadow-sm'
                   : 'border-slate-200 dark:border-slate-800 text-slate-600'
               }`}
             >
-              🏢 Syndic / Organisme
+              🏠 Propriétaire
             </button>
           </div>
 
@@ -146,37 +144,25 @@ export default function InscriptionPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="label-text">Commune</label>
-              <input
-                type="text"
-                value={commune}
-                onChange={(e) => setCommune(e.target.value)}
-                placeholder="Ex: Cocody"
-                className="input-field"
-              />
-            </div>
-            <div>
-              <label className="label-text">Résidence</label>
-              <input
-                type="text"
-                value={residenceName}
-                onChange={(e) => setResidenceName(e.target.value)}
-                placeholder="Ex: Cité des Arts"
-                className="input-field"
-              />
-            </div>
+          <div>
+            <label className="label-text">Commune de résidence</label>
+            <input
+              type="text"
+              value={commune}
+              onChange={(e) => setCommune(e.target.value)}
+              placeholder="Ex: Cocody"
+              className="input-field"
+            />
           </div>
 
-          {role === UserRole.ORG_MEMBER && (
+          {role === UserRole.OWNER && (
             <div>
-              <label className="label-text">Nom de la copropriété ou société</label>
+              <label className="label-text">Nom de l&apos;agence / conciergerie (optionnel)</label>
               <input
                 type="text"
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-                placeholder="Ex: Syndic Résidence Riviera"
+                value={agencyName}
+                onChange={(e) => setAgencyName(e.target.value)}
+                placeholder="Ex: Riviera Conciergerie"
                 className="input-field"
               />
             </div>
@@ -203,7 +189,7 @@ export default function InscriptionPage() {
             disabled={isLoading}
             className="btn-accent w-full py-3 text-sm"
           >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer mon compte'}
+            {isLoading ? 'Création...' : 'Créer mon compte'}
           </button>
         </form>
 

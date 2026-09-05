@@ -52,7 +52,7 @@ function ConnexionForm() {
           Connexion à votre espace
         </h1>
         <p className="text-xs text-slate-500">
-          Accédez à vos signalements, tableaux de bord ou console de modération
+          Accédez à vos réservations, vos annonces ou votre tableau de bord
         </p>
       </div>
 
@@ -120,24 +120,24 @@ function ConnexionForm() {
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <button
               type="button"
-              onClick={() => setDemoAccount('citoyen@example.ci')}
+              onClick={() => setDemoAccount('voyageur@example.ci')}
               className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
             >
-              🙋 Citoyen
+              🧳 Voyageur
             </button>
             <button
               type="button"
-              onClick={() => setDemoAccount('syndic@riviera-golf.ci')}
+              onClick={() => setDemoAccount('proprietaire@example.ci')}
               className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
             >
-              🏢 Syndic Résidence
+              🏠 Propriétaire
             </button>
             <button
               type="button"
-              onClick={() => setDemoAccount('moderateur@alerte-residence.ci')}
+              onClick={() => setDemoAccount('agence@riviera-conciergerie.ci')}
               className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
             >
-              🛡️ Modérateur
+              🏢 Agence
             </button>
             <button
               type="button"
@@ -152,7 +152,7 @@ function ConnexionForm() {
         <div className="text-center pt-2 text-xs text-slate-500">
           Pas encore de compte ?{' '}
           <Link href="/inscription" className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
-            Créer un compte citoyen ou syndic
+            Créer un compte voyageur ou propriétaire
           </Link>
         </div>
       </div>

@@ -1,7 +1,7 @@
 {
-  "name": "Alerte Résidence CI",
+  "name": "Alerte Résidence 360",
   "short_name": "Alerte Résidence",
-  "description": "Plateforme citoyenne et résidentielle ivoirienne de signalement géolocalisé et suivi d'incidents (offline-first)",
+  "description": "Marketplace de réservation de résidences meublées vérifiées en Côte d'Ivoire",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#064e3b",

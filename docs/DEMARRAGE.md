@@ -44,7 +44,9 @@ L'API backend est accessible sur : `http://localhost:3001` (`GET /health`)
 
 | E-mail | Rôle | Espace d'accès |
 | :--- | :--- | :--- |
-| `admin@alerte-residence.ci` | Administrateur | Modération, Métriques, Tableaux de bord |
-| `moderateur@alerte-residence.ci` | Modérateur | Console de tri et qualification, SLA |
-| `syndic@riviera-golf.ci` | Syndic / Pro | Tableau de bord copropriété, exports |
-| `citoyen@example.ci` | Citoyen / Résident | Signalements, suivi personnel |
+| `admin@alerte-residence.ci` | Administrateur | Métriques, tableaux de bord globaux |
+| `agence@riviera-conciergerie.ci` | Agence / Conciergerie | Gestion des annonces et réservations de l'agence |
+| `proprietaire@example.ci` | Propriétaire | Mes annonces, réservations reçues, tableau de bord |
+| `voyageur@example.ci` | Voyageur | Recherche, réservation, mes réservations |
+
+Le jeu de données de démonstration (`pnpm --filter @alerte-residence/api seed`) crée en plus 6 annonces publiées réparties sur plusieurs communes (Cocody, Plateau, Bingerville, Marcory, Koumassi, Grand-Bassam), utilisables immédiatement pour tester la recherche et la réservation.

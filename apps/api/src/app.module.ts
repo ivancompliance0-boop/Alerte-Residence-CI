@@ -17,9 +17,8 @@ import { AuditModule } from './modules/audit/audit.module';
 import { QueueModule } from './queue/queue.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
-import { ReportsModule } from './modules/reports/reports.module';
-import { CategoriesModule } from './modules/categories/categories.module';
-import { ModerationModule } from './modules/moderation/moderation.module';
+import { PropertiesModule } from './modules/properties/properties.module';
+import { BookingsModule } from './modules/bookings/bookings.module';
 import { DashboardsModule } from './modules/dashboards/dashboards.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
@@ -47,9 +46,8 @@ import { MetricsModule } from './modules/metrics/metrics.module';
     QueueModule,
     AuthModule,
     UsersModule,
-    ReportsModule,
-    CategoriesModule,
-    ModerationModule,
+    PropertiesModule,
+    BookingsModule,
     DashboardsModule,
     PaymentsModule,
     SubscriptionsModule,

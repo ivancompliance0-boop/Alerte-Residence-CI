@@ -9,7 +9,7 @@ export class EntitlementGuard implements CanActivate {
       throw new ForbiddenException('Utilisateur non authentifié');
     }
 
-    if (user.role === UserRole.ADMIN || user.role === UserRole.MODERATOR) {
+    if (user.role === UserRole.ADMIN) {
       return true;
     }
 
@@ -24,7 +24,7 @@ export class EntitlementGuard implements CanActivate {
 
     if (!isUserActive && !isOrgActive) {
       throw new ForbiddenException(
-        'Cette fonctionnalité nécessite un abonnement actif (Citoyen Premium, Syndic ou Organisation). Rendez-vous dans la section Abonnements pour souscrire.',
+        'Cette fonctionnalité nécessite un abonnement actif (Propriétaire ou Agence). Rendez-vous dans la section Abonnements pour souscrire.',
       );
     }
 

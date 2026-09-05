@@ -6,19 +6,19 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { Report } from './report.entity';
+import { Property } from './property.entity';
 
-@Entity('attachments')
-export class Attachment {
+@Entity('property_photos')
+export class PropertyPhoto {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ type: 'uuid' })
-  reportId!: string;
+  propertyId!: string;
 
-  @ManyToOne(() => Report, (report) => report.attachments, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'reportId' })
-  report!: Report;
+  @ManyToOne(() => Property, (property) => property.photos, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'propertyId' })
+  property!: Property;
 
   @Column({ type: 'text' })
   url!: string;
@@ -34,6 +34,9 @@ export class Attachment {
 
   @Column({ type: 'int' })
   sizeBytes!: number;
+
+  @Column({ type: 'int', default: 0 })
+  displayOrder!: number;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
