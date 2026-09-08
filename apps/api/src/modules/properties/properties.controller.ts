@@ -15,7 +15,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
 import { Public, CurrentUser, Roles } from '../../common/decorators';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { EntitlementGuard } from '../../common/guards/entitlement.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   CreatePropertySchema,
@@ -31,7 +30,7 @@ import {
 export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
-  @UseGuards(RolesGuard, EntitlementGuard)
+  @UseGuards(RolesGuard)
   @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
   @Post()
   async create(@Body(new ZodValidationPipe(CreatePropertySchema)) dto: CreatePropertyDto, @CurrentUser() user: any) {
