@@ -34,10 +34,13 @@ export class Organization {
   @Column({ type: 'varchar', length: 30, nullable: true })
   contactPhone?: string | null;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  agencyLicenseNumber?: string | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   entitledUntil?: Date | null;
 
-  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.OWNER_STARTER })
+  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.PRO_BASIC_1 })
   subscriptionPlan!: SubscriptionPlan;
 
   @OneToMany(() => User, (user) => user.organization)

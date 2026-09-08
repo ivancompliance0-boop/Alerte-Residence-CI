@@ -20,13 +20,14 @@ import { formatCfa, formatDateFr } from '../../lib/utils';
 import {
   SubscriptionPlan,
   PaymentMethod,
+  UserRole,
 } from '@alerte-residence/shared';
 
 export default function AbonnementPage() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(SubscriptionPlan.OWNER_PRO);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(SubscriptionPlan.PRO_ARGENT);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.WAVE);
   const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
   const [agencyName, setAgencyName] = useState('');
@@ -47,64 +48,74 @@ export default function AbonnementPage() {
 
   const plans = [
     {
-      id: SubscriptionPlan.OWNER_STARTER,
-      name: 'Propriétaire Starter',
-      subtitle: 'Pour gérer un premier bien',
+      id: SubscriptionPlan.PRO_BASIC_1,
+      name: 'Pro Basic 1',
+      subtitle: 'Pour démarrer avec un premier bien',
       monthlyPrice: 5000,
-      badge: 'Individuel',
+      badge: 'Basic',
       icon: Sparkles,
-      color: 'border-slate-300 dark:border-slate-700',
+      color: 'border-slate-300',
       features: [
-        'Publication d\'une annonce vérifiée',
+        'Publication de 2 annonces',
         'Réception et gestion des réservations',
         'Paiement Mobile Money sécurisé des séjours',
-        'Support propriétaire dédié 7j/7',
+        'Support propriétaire à la demande',
       ],
     },
     {
-      id: SubscriptionPlan.OWNER_PRO,
-      name: 'Propriétaire Pro',
-      subtitle: 'Pour plusieurs biens en gestion directe',
-      monthlyPrice: 15000,
-      badge: 'Le plus populaire ⭐',
+      id: SubscriptionPlan.PRO_BASIC_2,
+      name: 'Pro Basic 2',
+      subtitle: 'Pour quelques biens en gestion directe',
+      monthlyPrice: 10000,
+      badge: 'Basic +',
       icon: Building,
+      color: 'border-slate-300',
+      features: [
+        'Publication de 5 annonces',
+        'Réception et gestion des réservations',
+        'Paiement Mobile Money sécurisé des séjours',
+        'Gestion des disponibilités',
+        'Support propriétaire à la demande',
+      ],
+    },
+    {
+      id: SubscriptionPlan.PRO_ARGENT,
+      name: 'Pro Argent',
+      subtitle: 'Pour les propriétaires et agences actifs',
+      monthlyPrice: 25000,
+      badge: 'Le plus populaire ⭐',
+      icon: Shield,
       popular: true,
       color: 'border-brand-500 ring-2 ring-brand-500/20 shadow-glow',
       features: [
-        'Annonces illimitées',
-        'Tableau de bord de revenus & taux d\'occupation',
-        'Gestion du calendrier de disponibilité',
-        'Export CSV / JSON de vos réservations',
+        'Publication de 15 annonces',
+        'Réception et gestion des réservations',
+        'Paiement Mobile Money sécurisé des séjours',
+        'Chat intégré avec les voyageurs',
+        'Tableau de bord avec statistiques intégrées',
+        'Export CSV',
+        'Gestion d\'équipe agence (Manager / Membres)',
+        'Support propriétaire 5j/7',
       ],
     },
     {
-      id: SubscriptionPlan.AGENCY_BUSINESS,
-      name: 'Agence & Conciergerie',
-      subtitle: 'Pour les agences gérant des biens tiers',
+      id: SubscriptionPlan.PRO_GOLDEN,
+      name: 'Pro Golden',
+      subtitle: 'Pour les agences multi-propriétaires',
       monthlyPrice: 45000,
-      badge: 'Agence',
-      icon: Shield,
-      color: 'border-slate-300 dark:border-slate-700',
-      features: [
-        'Gestion multi-propriétaires centralisée',
-        'Comptes collaborateurs illimités',
-        'Rapports d\'activité et de revenus consolidés',
-        'Accès API pour intégration outils tiers',
-      ],
-    },
-    {
-      id: SubscriptionPlan.ENTERPRISE_B2B,
-      name: 'Entreprise & Institution',
-      subtitle: 'Pour les besoins B2B et institutionnels',
-      monthlyPrice: 150000,
-      badge: 'Institution',
+      badge: 'Golden',
       icon: Landmark,
-      color: 'border-slate-300 dark:border-slate-700',
+      color: 'border-ivory-500 ring-2 ring-ivory-400/30',
       features: [
-        'Tarifs négociés grands comptes',
-        'Réservations groupées pour missions & séminaires',
-        'Facturation centralisée entreprise',
-        'Accompagnement et revue trimestrielle',
+        'Publication de 30 annonces',
+        'Réception et gestion des réservations',
+        'Gestion multi-propriétaires',
+        'Paiement Mobile Money sécurisé des séjours',
+        'Tableau de bord avec statistiques intégrées',
+        'Export CSV',
+        'Chat intégré avec les voyageurs',
+        'Rapport de suivi automatisé (hebdomadaire)',
+        'Support propriétaire 7j/7',
       ],
     },
   ];
@@ -349,7 +360,7 @@ export default function AbonnementPage() {
           )}
 
           {/* Nom agence si applicable */}
-          {(selectedPlan === SubscriptionPlan.AGENCY_BUSINESS || selectedPlan === SubscriptionPlan.ENTERPRISE_B2B) && (
+          {(user?.role === UserRole.AGENCY_STAFF || !user?.organizationId) && (
             <div>
               <label className="label-text">Nom de l&apos;agence / conciergerie</label>
               <input

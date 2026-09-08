@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import * as bcrypt from 'bcrypt';
 import { AppDataSource } from '../data-source';
 import { User, Organization, Property, PropertyPhoto } from '../entities';
-import { UserRole, PropertyType, PropertyStatus, SubscriptionPlan } from '@alerte-residence/shared';
+import { UserRole, PropertyType, PropertyStatus, SubscriptionPlan, AgencyRole } from '@alerte-residence/shared';
 
 const PLACEHOLDER_PHOTO_URL = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200';
 
@@ -28,7 +28,7 @@ async function runSeed() {
         contactEmail: 'contact@riviera-conciergerie.ci',
         contactPhone: '+2250701020304',
         entitledUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-        subscriptionPlan: SubscriptionPlan.AGENCY_BUSINESS,
+        subscriptionPlan: SubscriptionPlan.PRO_ARGENT,
       }),
     );
   }
@@ -55,6 +55,7 @@ async function runSeed() {
       role: UserRole.OWNER,
       commune: 'Cocody',
       premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
+      subscriptionPlan: SubscriptionPlan.PRO_BASIC_2,
     },
     {
       email: 'agence@riviera-conciergerie.ci',
@@ -64,6 +65,7 @@ async function runSeed() {
       role: UserRole.AGENCY_STAFF,
       commune: 'Cocody',
       organizationId: agency.id,
+      agencyRole: AgencyRole.MANAGER,
       premiumUntil: new Date(Date.now() + 365 * 24 * 3600 * 1000),
     },
     {

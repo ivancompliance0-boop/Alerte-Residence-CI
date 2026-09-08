@@ -9,7 +9,7 @@ import {
   JoinColumn,
   Index,
 } from 'typeorm';
-import { UserRole } from '@alerte-residence/shared';
+import { UserRole, AgencyRole, SubscriptionPlan } from '@alerte-residence/shared';
 import { Organization } from './organization.entity';
 import { Property } from './property.entity';
 import { Booking } from './booking.entity';
@@ -47,8 +47,14 @@ export class User {
   @JoinColumn({ name: 'organizationId' })
   organization?: Organization | null;
 
+  @Column({ type: 'enum', enum: AgencyRole, nullable: true })
+  agencyRole?: AgencyRole | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   premiumUntil?: Date | null;
+
+  @Column({ type: 'enum', enum: SubscriptionPlan, nullable: true })
+  subscriptionPlan?: SubscriptionPlan | null;
 
   @Column({ type: 'int', default: 0 })
   failedLoginAttempts!: number;

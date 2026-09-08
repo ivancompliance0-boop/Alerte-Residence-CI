@@ -8,18 +8,38 @@ import {
   PropertyStatus,
   BookingStatus,
   UserRole,
+  FREE_LISTING_LIMIT,
 } from '@alerte-residence/shared';
 import { StorageService } from '../storage/storage.service';
+import { PlanService } from '../../common/services/plan.service';
 
 @Injectable()
 export class PropertiesService {
   constructor(
     private dataSource: DataSource,
     private storageService: StorageService,
+    private planService: PlanService,
   ) {}
 
   async create(dto: CreatePropertyDto, user: any) {
     const propertyRepo = this.dataSource.getRepository(Property);
+
+    if (user.role !== UserRole.ADMIN) {
+      const limit = this.planService.getListingLimit(user);
+      const scopeWhere =
+        user.role === UserRole.AGENCY_STAFF && user.organizationId
+          ? { organizationId: user.organizationId }
+          : { ownerId: user.id };
+      const currentCount = await propertyRepo.count({ where: scopeWhere });
+
+      if (currentCount >= limit) {
+        throw new BadRequestException(
+          limit === FREE_LISTING_LIMIT
+            ? `Vous avez atteint la limite de ${limit} annonce(s) gratuite(s). Souscrivez à une formule Pro dans Espace Pro pour publier davantage d'annonces.`
+            : `Limite de ${limit} annonce(s) atteinte pour votre formule. Passez à une formule supérieure dans Espace Pro pour en publier plus.`,
+        );
+      }
+    }
 
     const { latitude, longitude } = dto.location;
     const locationGeoJson = { type: 'Point', coordinates: [longitude, latitude] };

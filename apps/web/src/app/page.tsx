@@ -8,7 +8,6 @@ import {
   MapPin,
   Users,
   ShieldCheck,
-  Sparkles,
   ArrowRight,
   Wallet,
   Building2,
@@ -63,15 +62,11 @@ export default function HomePage() {
       {/* Hero + Search */}
       <section className="text-center space-y-8 pt-6">
         <div className="space-y-4 max-w-2xl mx-auto">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" />
-            Marketplace de résidences meublées
-          </span>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
             Trouvez, comparez et réservez<br className="hidden sm:block" /> votre séjour idéal en Côte d&apos;Ivoire
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            Studios, appartements et villas meublés à Abidjan et partout en Côte d&apos;Ivoire, avec disponibilité vérifiée et paiement sécurisé.
+            Studio, appartements et villas meublés partout en Côte d&apos;Ivoire avec disponibilité vérifiée et réservation sécurisée.
           </p>
         </div>
 

@@ -246,6 +246,7 @@ export class PaymentsService {
         const user = await userRepo.findOne({ where: { id: subscription.userId } });
         if (user) {
           user.premiumUntil = endsAt;
+          user.subscriptionPlan = subscription.plan;
           await userRepo.save(user);
 
           // Notification in-app
@@ -317,19 +318,19 @@ export class PaymentsService {
   }
 
   private calculatePlanPriceCfa(plan: SubscriptionPlan, months: number): number {
-    let monthlyPrice = 5000; // Propriétaire Starter (1 bien) : 5 000 FCFA / mois
+    let monthlyPrice = 5000;
     switch (plan) {
-      case SubscriptionPlan.OWNER_STARTER:
-        monthlyPrice = 5000;
+      case SubscriptionPlan.PRO_BASIC_1:
+        monthlyPrice = 5000; // 2 annonces
         break;
-      case SubscriptionPlan.OWNER_PRO:
-        monthlyPrice = 15000; // Propriétaire Pro (plusieurs biens) : 15 000 FCFA / mois
+      case SubscriptionPlan.PRO_BASIC_2:
+        monthlyPrice = 10000; // 5 annonces
         break;
-      case SubscriptionPlan.AGENCY_BUSINESS:
-        monthlyPrice = 45000; // Agence / conciergerie : 45 000 FCFA / mois
+      case SubscriptionPlan.PRO_ARGENT:
+        monthlyPrice = 25000; // 15 annonces, chat intégré, équipe
         break;
-      case SubscriptionPlan.ENTERPRISE_B2B:
-        monthlyPrice = 150000; // Entreprise / institution B2B : 150 000 FCFA / mois
+      case SubscriptionPlan.PRO_GOLDEN:
+        monthlyPrice = 45000; // 30 annonces, rapport de suivi automatisé
         break;
     }
 
@@ -345,14 +346,14 @@ export class PaymentsService {
 
   private getPlanLabel(plan: SubscriptionPlan): string {
     switch (plan) {
-      case SubscriptionPlan.OWNER_STARTER:
-        return 'Propriétaire Starter';
-      case SubscriptionPlan.OWNER_PRO:
-        return 'Propriétaire Pro';
-      case SubscriptionPlan.AGENCY_BUSINESS:
-        return 'Agence & Conciergerie';
-      case SubscriptionPlan.ENTERPRISE_B2B:
-        return 'Entreprise & Institution';
+      case SubscriptionPlan.PRO_BASIC_1:
+        return 'Pro Basic 1';
+      case SubscriptionPlan.PRO_BASIC_2:
+        return 'Pro Basic 2';
+      case SubscriptionPlan.PRO_ARGENT:
+        return 'Pro Argent';
+      case SubscriptionPlan.PRO_GOLDEN:
+        return 'Pro Golden';
       default:
         return plan;
     }

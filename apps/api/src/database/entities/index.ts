@@ -10,3 +10,6 @@ export * from './refresh-token.entity';
 export * from './password-reset-token.entity';
 export * from './notification.entity';
 export * from './audit-log.entity';
+export * from './chat-message.entity';
+export * from './activity-report.entity';
+export * from './contact-message.entity';

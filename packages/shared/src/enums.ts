@@ -35,10 +35,48 @@ export enum SyncStatus {
 }
 
 export enum SubscriptionPlan {
-  OWNER_STARTER = 'owner_starter',
-  OWNER_PRO = 'owner_pro',
-  AGENCY_BUSINESS = 'agency_business',
-  ENTERPRISE_B2B = 'enterprise_b2b',
+  PRO_BASIC_1 = 'pro_basic_1',
+  PRO_BASIC_2 = 'pro_basic_2',
+  PRO_ARGENT = 'pro_argent',
+  PRO_GOLDEN = 'pro_golden',
+}
+
+/** Nombre d'annonces publiables simultanément sans abonnement actif. */
+export const FREE_LISTING_LIMIT = 1;
+
+/** Plafond d'annonces publiables selon la formule Pro active. */
+export const PLAN_LISTING_LIMITS: Record<SubscriptionPlan, number> = {
+  [SubscriptionPlan.PRO_BASIC_1]: 2,
+  [SubscriptionPlan.PRO_BASIC_2]: 5,
+  [SubscriptionPlan.PRO_ARGENT]: 15,
+  [SubscriptionPlan.PRO_GOLDEN]: 30,
+};
+
+/** Formule minimale requise pour débloquer le chat intégré. */
+export const CHAT_MIN_PLAN = SubscriptionPlan.PRO_ARGENT;
+
+/** Formule minimale requise pour la gestion d'équipe interne (agence). */
+export const AGENCY_TEAM_MIN_PLAN = SubscriptionPlan.PRO_ARGENT;
+
+/** Formule requise pour le rapport de suivi automatisé. */
+export const TRACKING_REPORT_PLAN = SubscriptionPlan.PRO_GOLDEN;
+
+/** Ordre croissant des formules, utilisé pour les comparaisons "plan >= X". */
+export const SUBSCRIPTION_PLAN_ORDER: SubscriptionPlan[] = [
+  SubscriptionPlan.PRO_BASIC_1,
+  SubscriptionPlan.PRO_BASIC_2,
+  SubscriptionPlan.PRO_ARGENT,
+  SubscriptionPlan.PRO_GOLDEN,
+];
+
+export function isPlanAtLeast(plan: SubscriptionPlan | undefined | null, minPlan: SubscriptionPlan): boolean {
+  if (!plan) return false;
+  return SUBSCRIPTION_PLAN_ORDER.indexOf(plan) >= SUBSCRIPTION_PLAN_ORDER.indexOf(minPlan);
+}
+
+export enum AgencyRole {
+  MANAGER = 'manager',
+  STAFF = 'staff',
 }
 
 export enum SubscriptionStatus {

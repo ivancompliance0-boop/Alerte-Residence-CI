@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { User, RefreshToken, PasswordResetToken, Organization } from '../../database/entities';
-import { UserRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto } from '@alerte-residence/shared';
+import { UserRole, AgencyRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto } from '@alerte-residence/shared';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -25,6 +25,7 @@ export class AuthService {
     }
 
     let organizationId: string | null = null;
+    let isNewAgencyManager = false;
     if (dto.agencyName && dto.role === UserRole.AGENCY_STAFF) {
       let org = await orgRepo.findOne({ where: { name: dto.agencyName } });
       if (!org) {
@@ -36,8 +37,10 @@ export class AuthService {
             commune: dto.commune || 'Cocody',
             contactEmail: dto.email.toLowerCase().trim(),
             contactPhone: dto.phone,
+            agencyLicenseNumber: dto.agencyLicenseNumber,
           }),
         );
+        isNewAgencyManager = true;
       }
       organizationId = org.id;
     }
@@ -52,6 +55,7 @@ export class AuthService {
         role: dto.role || UserRole.TRAVELER,
         commune: dto.commune,
         organizationId,
+        agencyRole: dto.role === UserRole.AGENCY_STAFF ? (isNewAgencyManager ? AgencyRole.MANAGER : AgencyRole.STAFF) : null,
       }),
     );
 

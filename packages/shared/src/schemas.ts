@@ -80,15 +80,21 @@ export const UpdateBookingStatusSchema = z.object({
 export type UpdateBookingStatusDto = z.infer<typeof UpdateBookingStatusSchema>;
 
 // Authentification
-export const RegisterSchema = z.object({
-  email: z.string().email('Adresse email invalide'),
-  password: z.string().min(8, 'Le mot de passe doit comporter au moins 8 caractères'),
-  fullName: z.string().min(2, 'Le nom complet est requis'),
-  phone: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide (ex: 0701020304 ou +2250701020304)').optional(),
-  role: z.nativeEnum(UserRole).default(UserRole.TRAVELER),
-  commune: z.string().optional(),
-  agencyName: z.string().optional(),
-});
+export const RegisterSchema = z
+  .object({
+    email: z.string().email('Adresse email invalide'),
+    password: z.string().min(8, 'Le mot de passe doit comporter au moins 8 caractères'),
+    fullName: z.string().min(2, 'Le nom complet est requis'),
+    phone: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide (ex: 0701020304 ou +2250701020304)').optional(),
+    role: z.nativeEnum(UserRole).default(UserRole.TRAVELER),
+    commune: z.string().optional(),
+    agencyName: z.string().optional(),
+    agencyLicenseNumber: z.string().optional(),
+  })
+  .refine((data) => data.role !== UserRole.AGENCY_STAFF || !!data.agencyLicenseNumber?.trim(), {
+    message: 'Le numéro d\'agrément du Ministère de la Construction et de l\'Urbanisme est requis pour un compte agence.',
+    path: ['agencyLicenseNumber'],
+  });
 
 export type RegisterDto = z.infer<typeof RegisterSchema>;
 
@@ -138,3 +144,29 @@ export const PaymentWebhookSchema = z.object({
 });
 
 export type PaymentWebhookDto = z.infer<typeof PaymentWebhookSchema>;
+
+// Formulaire "Nous contacter"
+export const ContactMessageSchema = z.object({
+  name: z.string().min(2, 'Le nom est requis').max(150),
+  email: z.string().email('Adresse email invalide'),
+  subject: z.string().min(3, 'L\'objet est requis').max(200),
+  message: z.string().min(10, 'Le message doit comporter au moins 10 caractères').max(4000),
+});
+
+export type ContactMessageDto = z.infer<typeof ContactMessageSchema>;
+
+// Messagerie de réservation (chat intégré)
+export const SendChatMessageSchema = z.object({
+  body: z.string().min(1, 'Le message ne peut pas être vide').max(2000),
+});
+
+export type SendChatMessageDto = z.infer<typeof SendChatMessageSchema>;
+
+// Ajout d'un membre d'équipe agence
+export const CreateAgencyMemberSchema = z.object({
+  email: z.string().email('Adresse email invalide'),
+  fullName: z.string().min(2, 'Le nom complet est requis'),
+  phone: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide').optional(),
+});
+
+export type CreateAgencyMemberDto = z.infer<typeof CreateAgencyMemberSchema>;

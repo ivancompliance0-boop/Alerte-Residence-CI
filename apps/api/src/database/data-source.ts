@@ -15,6 +15,9 @@ import {
   PasswordResetToken,
   Notification,
   AuditLog,
+  ChatMessage,
+  ActivityReport,
+  ContactMessage,
 } from './entities';
 
 // Cherche le .env à la racine du monorepo, quelle que soit la profondeur de nesting :
@@ -50,6 +53,9 @@ export const dataSourceOptions: DataSourceOptions = {
     PasswordResetToken,
     Notification,
     AuditLog,
+    ChatMessage,
+    ActivityReport,
+    ContactMessage,
   ],
   migrations: [path.join(__dirname, 'migrations/*{.ts,.js}')],
   migrationsRun: true, // Applique automatiquement les migrations au démarrage

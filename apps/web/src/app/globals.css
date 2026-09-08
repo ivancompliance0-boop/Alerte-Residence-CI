@@ -3,18 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-  }
-
-  .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
-  }
-
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-[#070b14] dark:text-slate-100 min-h-screen flex flex-col font-sans;
+    @apply bg-[#FBF9F4] text-slate-900 antialiased min-h-screen flex flex-col font-sans;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
@@ -39,7 +29,7 @@
   }
 
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-ivory-600 via-ivory-500 to-amber-400 hover:from-ivory-500 hover:to-amber-300 shadow-glow-amber active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-slate-900 bg-gradient-to-r from-ivory-400 to-ivory-500 hover:from-ivory-300 hover:to-ivory-400 shadow-glow-amber active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none;
   }
 
   /* Champs de saisie */
