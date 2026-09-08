@@ -8,6 +8,7 @@ import {
   PropertyStatus,
   BookingStatus,
   UserRole,
+  AgencyRole,
   FREE_LISTING_LIMIT,
 } from '@alerte-residence/shared';
 import { StorageService } from '../storage/storage.service';
@@ -23,6 +24,10 @@ export class PropertiesService {
 
   async create(dto: CreatePropertyDto, user: any) {
     const propertyRepo = this.dataSource.getRepository(Property);
+
+    if (user.role === UserRole.AGENCY_STAFF && user.agencyRole === AgencyRole.STAFF) {
+      throw new ForbiddenException('Seul le Manager de l\'agence peut créer une nouvelle annonce.');
+    }
 
     if (user.role !== UserRole.ADMIN) {
       const limit = this.planService.getListingLimit(user);

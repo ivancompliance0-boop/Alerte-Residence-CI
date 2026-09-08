@@ -1,6 +1,8 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
-import { Public } from '../../common/decorators';
+import { Public, CurrentUser, Roles } from '../../common/decorators';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { CreateAgencyMemberSchema, CreateAgencyMemberDto, UserRole } from '@alerte-residence/shared';
 
 @Controller('organizations')
 export class OrganizationsController {
@@ -10,6 +12,18 @@ export class OrganizationsController {
   @Get()
   async getOrganizations() {
     return this.organizationsService.findAll();
+  }
+
+  @Roles(UserRole.AGENCY_STAFF)
+  @Get('members')
+  async listMembers(@CurrentUser() user: any) {
+    return this.organizationsService.listMembers(user);
+  }
+
+  @Roles(UserRole.AGENCY_STAFF)
+  @Post('members')
+  async addMember(@Body(new ZodValidationPipe(CreateAgencyMemberSchema)) dto: CreateAgencyMemberDto, @CurrentUser() user: any) {
+    return this.organizationsService.addMember(user, dto);
   }
 
   @Public()

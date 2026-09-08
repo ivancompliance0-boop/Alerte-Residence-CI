@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Payment, Subscription, User, Organization, Booking, Notification } from '../../database/entities';
 import {
@@ -8,6 +8,8 @@ import {
   PaymentMethod,
   PaymentStatus,
   BookingStatus,
+  UserRole,
+  AgencyRole,
 } from '@alerte-residence/shared';
 import { CinetPayGateway } from './gateways/cinetpay.gateway';
 import { MockGateway } from './gateways/mock.gateway';
@@ -30,6 +32,10 @@ export class PaymentsService {
   }
 
   async createSubscriptionCheckout(dto: CreateSubscriptionDto, user: any) {
+    if (user.role === UserRole.AGENCY_STAFF && user.agencyRole === AgencyRole.STAFF) {
+      throw new ForbiddenException('Seul le Manager de l\'agence peut gérer la facturation et l\'abonnement.');
+    }
+
     const subRepo = this.dataSource.getRepository(Subscription);
     const payRepo = this.dataSource.getRepository(Payment);
     const orgRepo = this.dataSource.getRepository(Organization);

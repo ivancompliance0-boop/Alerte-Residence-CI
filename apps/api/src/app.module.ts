@@ -27,6 +27,9 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { HealthModule } from './modules/health/health.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { TrackingReportsModule } from './modules/tracking-reports/tracking-reports.module';
+import { ContactModule } from './modules/contact/contact.module';
 
 @Module({
   imports: [
@@ -56,6 +59,9 @@ import { MetricsModule } from './modules/metrics/metrics.module';
     OrganizationsModule,
     HealthModule,
     MetricsModule,
+    ChatModule,
+    TrackingReportsModule,
+    ContactModule,
   ],
   providers: [
     {

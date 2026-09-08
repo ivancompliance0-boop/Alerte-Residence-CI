@@ -161,7 +161,7 @@ export class BookingsService {
     return this.formatBookingResponse(booking);
   }
 
-  private async getVisibleBooking(id: string, user: any): Promise<Booking> {
+  async getVisibleBooking(id: string, user: any): Promise<Booking> {
     const bookingRepo = this.dataSource.getRepository(Booking);
     const booking = await bookingRepo
       .createQueryBuilder('b')
