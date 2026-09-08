@@ -16,12 +16,15 @@ import {
 import { useAuth } from '../../../lib/auth/context';
 import { apiRequest } from '../../../lib/auth/api';
 import { formatCfa } from '../../../lib/utils';
+import { useDictionary } from '../../../lib/i18n/context';
+import { logementDictionary } from '../../../lib/i18n/dictionaries/logement';
 import { PaymentMethod } from '@alerte-residence/shared';
 
 export default function LogementDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
+  const t = useDictionary(logementDictionary);
   const id = params?.id as string;
 
   const [property, setProperty] = useState<any | null>(null);
@@ -106,7 +109,7 @@ export default function LogementDetailPage() {
   }
 
   if (!property) {
-    return <div className="glass-card p-10 text-center text-sm text-slate-500">Annonce introuvable.</div>;
+    return <div className="glass-card p-10 text-center text-sm text-slate-500">{t.notFound}</div>;
   }
 
   return (
@@ -139,7 +142,7 @@ export default function LogementDetailPage() {
             {property.trustScore > 0 && (
               <span className="ml-2 inline-flex items-center gap-1 text-brand-600 dark:text-brand-400 font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Score de confiance {property.trustScore.toFixed(1)}
+                {t.trustScore} {property.trustScore.toFixed(1)}
               </span>
             )}
           </div>
@@ -147,13 +150,13 @@ export default function LogementDetailPage() {
 
           <div className="flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-400 pt-1">
             <span className="flex items-center gap-1.5">
-              <BedDouble className="w-4 h-4" /> {property.bedrooms} chambre(s)
+              <BedDouble className="w-4 h-4" /> {property.bedrooms} {t.bedrooms}
             </span>
             <span className="flex items-center gap-1.5">
-              <Bath className="w-4 h-4" /> {property.bathrooms} salle(s) de bain
+              <Bath className="w-4 h-4" /> {property.bathrooms} {t.bathrooms}
             </span>
             <span className="flex items-center gap-1.5">
-              <Users className="w-4 h-4" /> {property.maxGuests} voyageur(s) max
+              <Users className="w-4 h-4" /> {property.maxGuests} {t.guestsMax}
             </span>
           </div>
 
@@ -161,7 +164,7 @@ export default function LogementDetailPage() {
 
           {property.amenities?.length > 0 && (
             <div className="pt-4 space-y-2">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Équipements</h3>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">{t.amenities}</h3>
               <div className="flex flex-wrap gap-2">
                 {property.amenities.map((a: string) => (
                   <span
@@ -183,29 +186,29 @@ export default function LogementDetailPage() {
         <div className="glass-panel p-6 space-y-4 sticky top-24">
           <div className="flex items-baseline gap-1">
             <span className="text-2xl font-black text-slate-900 dark:text-white">{formatCfa(property.pricePerNightCfa)}</span>
-            <span className="text-xs text-slate-500">/ nuit</span>
+            <span className="text-xs text-slate-500">{t.perNight}</span>
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+            <div className="p-3 rounded-xl bg-coast-50 text-coast-800 border border-coast-200 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-coast-500 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="label-text">Arrivée</label>
+              <label className="label-text">{t.checkIn}</label>
               <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} className="input-field" />
             </div>
             <div>
-              <label className="label-text">Départ</label>
+              <label className="label-text">{t.checkOut}</label>
               <input type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} className="input-field" />
             </div>
           </div>
 
           <div>
-            <label className="label-text">Voyageurs</label>
+            <label className="label-text">{t.guests}</label>
             <input
               type="number"
               min={1}
@@ -217,7 +220,7 @@ export default function LogementDetailPage() {
           </div>
 
           <div>
-            <label className="label-text">Moyen de paiement</label>
+            <label className="label-text">{t.paymentMethod}</label>
             <div className="grid grid-cols-3 gap-1.5">
               {[
                 { id: PaymentMethod.WAVE, label: 'Wave' },
@@ -242,7 +245,7 @@ export default function LogementDetailPage() {
 
           {paymentMethod !== PaymentMethod.CARD && (
             <div>
-              <label className="label-text">Numéro Mobile Money</label>
+              <label className="label-text">{t.mobileMoneyNumber}</label>
               <input
                 type="text"
                 value={phoneNumber}
@@ -256,17 +259,17 @@ export default function LogementDetailPage() {
           {nightsCount > 0 && (
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1 text-xs">
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>{formatCfa(property.pricePerNightCfa)} × {nightsCount} nuit(s)</span>
+                <span>{formatCfa(property.pricePerNightCfa)} × {nightsCount} {t.nights}</span>
                 <span>{formatCfa(property.pricePerNightCfa * nightsCount)}</span>
               </div>
               {property.cleaningFeeCfa > 0 && (
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                  <span>Frais de ménage</span>
+                  <span>{t.cleaningFee}</span>
                   <span>{formatCfa(property.cleaningFeeCfa)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-slate-900 dark:text-white pt-1">
-                <span>Total</span>
+                <span>{t.total}</span>
                 <span>{formatCfa(totalAmount)}</span>
               </div>
             </div>
@@ -274,7 +277,7 @@ export default function LogementDetailPage() {
 
           <button type="button" onClick={handleBook} disabled={isBooking} className="btn-accent w-full py-3 text-sm">
             {isBooking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {isBooking ? 'Création de la réservation...' : 'Réserver maintenant'}
+            {isBooking ? t.booking : t.bookNow}
           </button>
         </div>
       </div>

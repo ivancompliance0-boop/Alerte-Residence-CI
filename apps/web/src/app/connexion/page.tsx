@@ -5,12 +5,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldAlert, Lock, Mail, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../lib/auth/context';
+import { useDictionary } from '../../lib/i18n/context';
+import { authDictionary } from '../../lib/i18n/dictionaries/auth';
 
 function ConnexionForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') || '/';
   const { login } = useAuth();
+  const t = useDictionary(authDictionary).login;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,24 +52,24 @@ function ConnexionForm() {
           <ShieldAlert className="w-7 h-7" />
         </div>
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          Connexion à votre espace
+          {t.title}
         </h1>
         <p className="text-xs text-slate-500">
-          Accédez à vos réservations, vos annonces ou votre tableau de bord
+          {t.subtitle}
         </p>
       </div>
 
       <div className="glass-panel p-6 sm:p-8 space-y-5">
         {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-coast-50 text-coast-800 border border-coast-200 text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-coast-500 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label-text">Adresse Email</label>
+            <label className="label-text">{t.email}</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -82,12 +85,12 @@ function ConnexionForm() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="label-text mb-0">Mot de passe</label>
+              <label className="label-text mb-0">{t.password}</label>
               <Link
                 href="/mot-de-passe-oublie"
                 className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline"
               >
-                Mot de passe oublié ?
+                {t.forgot}
               </Link>
             </div>
             <div className="relative">
@@ -108,14 +111,14 @@ function ConnexionForm() {
             disabled={isLoading}
             className="btn-primary w-full py-3 text-sm"
           >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Se connecter'}
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t.submit}
           </button>
         </form>
 
         {/* Demo Accounts Quick-Fill */}
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
           <span className="text-[11px] font-bold text-slate-500 block uppercase tracking-wider">
-            Comptes de Démonstration (Rôles) :
+            {t.demoAccounts}
           </span>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             <button
@@ -150,9 +153,9 @@ function ConnexionForm() {
         </div>
 
         <div className="text-center pt-2 text-xs text-slate-500">
-          Pas encore de compte ?{' '}
+          {t.noAccount}{' '}
           <Link href="/inscription" className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
-            Créer un compte voyageur ou propriétaire
+            {t.createAccount}
           </Link>
         </div>
       </div>

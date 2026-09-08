@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CalendarCheck, MapPin, Loader2, BedDouble } from 'lucide-react';
 import { RequireAuth } from '../../components/RequireAuth';
 import { BookingStatusBadge } from '../../components/BookingStatusBadge';
+import { BookingChat } from '../../components/BookingChat';
 import { apiRequest } from '../../lib/auth/api';
 import { formatCfa, formatDateOnlyFr } from '../../lib/utils';
 
@@ -46,33 +47,37 @@ export default function MesReservationsPage() {
         ) : (
           <div className="space-y-3">
             {bookings.map((b) => (
-              <div key={b.id} className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="w-full sm:w-24 h-20 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0">
-                  {b.property?.coverPhotoUrl ? (
-                    <img src={b.property.coverPhotoUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-400">
-                      <BedDouble className="w-6 h-6" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title || 'Annonce'}</h3>
-                    <BookingStatusBadge status={b.status} />
+              <div key={b.id} className="glass-card p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="w-full sm:w-24 h-20 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0">
+                    {b.property?.coverPhotoUrl ? (
+                      <img src={b.property.coverPhotoUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400">
+                        <BedDouble className="w-6 h-6" />
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <MapPin className="w-3 h-3" /> {b.property?.commune}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    {formatDateOnlyFr(b.checkInDate)} → {formatDateOnlyFr(b.checkOutDate)} · {b.nightsCount} nuit(s) · {b.guestsCount} voyageur(s)
-                  </p>
+
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title || 'Annonce'}</h3>
+                      <BookingStatusBadge status={b.status} />
+                    </div>
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <MapPin className="w-3 h-3" /> {b.property?.commune}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {formatDateOnlyFr(b.checkInDate)} → {formatDateOnlyFr(b.checkOutDate)} · {b.nightsCount} nuit(s) · {b.guestsCount} voyageur(s)
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                  </div>
                 </div>
 
-                <div className="text-right">
-                  <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
-                </div>
+                <BookingChat bookingId={b.id} />
               </div>
             ))}
           </div>

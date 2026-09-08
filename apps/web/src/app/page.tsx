@@ -15,10 +15,13 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/auth/api';
 import { formatCfa } from '../lib/utils';
+import { useDictionary } from '../lib/i18n/context';
+import { homeDictionary } from '../lib/i18n/dictionaries/home';
 import { CI_COMMUNES } from '@alerte-residence/shared';
 
 export default function HomePage() {
   const router = useRouter();
+  const t = useDictionary(homeDictionary);
   const [commune, setCommune] = useState('');
   const [guests, setGuests] = useState(2);
   const [featured, setFeatured] = useState<any[]>([]);
@@ -40,21 +43,9 @@ export default function HomePage() {
   };
 
   const valueProps = [
-    {
-      icon: ShieldCheck,
-      title: 'Disponibilité vérifiée',
-      desc: 'Chaque annonce est vérifiée, sans mauvaise surprise à l\'arrivée.',
-    },
-    {
-      icon: Wallet,
-      title: 'Paiement sécurisé',
-      desc: 'Wave, Orange Money, MTN MoMo, Moov Money ou carte bancaire.',
-    },
-    {
-      icon: Building2,
-      title: 'Propriétaires vérifiés',
-      desc: 'Un Score de Confiance pour choisir votre hôte en toute sérénité.',
-    },
+    { icon: ShieldCheck, ...t.valueProps[0] },
+    { icon: Wallet, ...t.valueProps[1] },
+    { icon: Building2, ...t.valueProps[2] },
   ];
 
   return (
@@ -63,10 +54,10 @@ export default function HomePage() {
       <section className="text-center space-y-8 pt-6">
         <div className="space-y-4 max-w-2xl mx-auto">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-            Trouvez, comparez et réservez<br className="hidden sm:block" /> votre séjour idéal en Côte d&apos;Ivoire
+            {t.heroTitle1}<br className="hidden sm:block" /> {t.heroTitle2}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            Studio, appartements et villas meublés partout en Côte d&apos;Ivoire avec disponibilité vérifiée et réservation sécurisée.
+            {t.heroSubtitle}
           </p>
         </div>
 
@@ -78,7 +69,7 @@ export default function HomePage() {
               onChange={(e) => setCommune(e.target.value)}
               className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
             >
-              <option value="">Toutes les communes</option>
+              <option value="">{t.allCommunes}</option>
               {CI_COMMUNES.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
@@ -97,12 +88,12 @@ export default function HomePage() {
               onChange={(e) => setGuests(parseInt(e.target.value, 10) || 1)}
               className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
             />
-            <span className="text-xs text-slate-400 whitespace-nowrap">voyageur(s)</span>
+            <span className="text-xs text-slate-400 whitespace-nowrap">{t.guests}</span>
           </div>
 
           <button type="submit" className="btn-accent px-6 py-2.5 justify-center">
             <Search className="w-4 h-4" />
-            Rechercher
+            {t.search}
           </button>
         </form>
       </section>
@@ -123,9 +114,9 @@ export default function HomePage() {
       {/* Featured Properties */}
       <section className="space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Annonces à la une</h2>
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">{t.featuredTitle}</h2>
           <Link href="/recherche" className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
-            Voir tout <ArrowRight className="w-3.5 h-3.5" />
+            {t.seeAll} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -137,7 +128,7 @@ export default function HomePage() {
           </div>
         ) : featured.length === 0 ? (
           <div className="glass-card p-8 text-center text-sm text-slate-500">
-            Aucune annonce disponible pour le moment.
+            {t.noListings}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -167,7 +158,7 @@ export default function HomePage() {
                   </div>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.title}</h3>
                   <p className="text-sm font-black text-brand-600 dark:text-brand-400">
-                    {formatCfa(p.pricePerNightCfa)} <span className="text-[11px] font-medium text-slate-400">/ nuit</span>
+                    {formatCfa(p.pricePerNightCfa)} <span className="text-[11px] font-medium text-slate-400">{t.perNight}</span>
                   </p>
                 </div>
               </Link>

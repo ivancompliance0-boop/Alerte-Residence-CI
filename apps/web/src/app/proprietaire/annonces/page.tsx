@@ -12,14 +12,19 @@ import {
   EyeOff,
   Check,
   X,
+  BarChart3,
+  Users,
 } from 'lucide-react';
 import { RequireAuth } from '../../../components/RequireAuth';
 import { BookingStatusBadge } from '../../../components/BookingStatusBadge';
+import { BookingChat } from '../../../components/BookingChat';
+import { useAuth } from '../../../lib/auth/context';
 import { apiRequest } from '../../../lib/auth/api';
 import { formatCfa, formatDateOnlyFr } from '../../../lib/utils';
 import { UserRole, BookingStatus } from '@alerte-residence/shared';
 
 function AnnoncesContent() {
+  const { user } = useAuth();
   const [properties, setProperties] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -84,10 +89,22 @@ function AnnoncesContent() {
             <p className="text-xs text-slate-500">Gérez vos biens et vos réservations reçues</p>
           </div>
         </div>
-        <Link href="/proprietaire/annonces/nouvelle" className="btn-accent">
-          <PlusCircle className="w-4 h-4" />
-          Nouvelle annonce
-        </Link>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link href="/proprietaire/rapports" className="btn-secondary">
+            <BarChart3 className="w-4 h-4" />
+            Rapports de suivi
+          </Link>
+          {user?.role === UserRole.AGENCY_STAFF && (
+            <Link href="/proprietaire/equipe" className="btn-secondary">
+              <Users className="w-4 h-4" />
+              Équipe
+            </Link>
+          )}
+          <Link href="/proprietaire/annonces/nouvelle" className="btn-accent">
+            <PlusCircle className="w-4 h-4" />
+            Nouvelle annonce
+          </Link>
+        </div>
       </div>
 
       <section className="space-y-3">
@@ -154,41 +171,45 @@ function AnnoncesContent() {
         ) : (
           <div className="space-y-3">
             {bookings.map((b) => (
-              <div key={b.id} className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title}</h3>
-                    <BookingStatusBadge status={b.status} />
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    {formatDateOnlyFr(b.checkInDate)} → {formatDateOnlyFr(b.checkOutDate)} · {b.guestsCount} voyageur(s)
-                  </p>
-                </div>
-                <div className="text-right space-y-2">
-                  <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
-                  {b.status === BookingStatus.CONFIRMED && (
-                    <div className="flex gap-1.5 justify-end">
-                      <button
-                        type="button"
-                        disabled={busyBookingId === b.id}
-                        onClick={() => respondToBooking(b.id, BookingStatus.COMPLETED)}
-                        className="btn-secondary text-[11px] py-1.5 px-2.5"
-                        title="Marquer le séjour comme terminé"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Terminer
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyBookingId === b.id}
-                        onClick={() => respondToBooking(b.id, BookingStatus.CANCELLED)}
-                        className="btn-secondary text-[11px] py-1.5 px-2.5 text-rose-600"
-                        title="Annuler la réservation"
-                      >
-                        <X className="w-3.5 h-3.5" /> Annuler
-                      </button>
+              <div key={b.id} className="glass-card p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title}</h3>
+                      <BookingStatusBadge status={b.status} />
                     </div>
-                  )}
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {formatDateOnlyFr(b.checkInDate)} → {formatDateOnlyFr(b.checkOutDate)} · {b.guestsCount} voyageur(s)
+                    </p>
+                  </div>
+                  <div className="text-right space-y-2">
+                    <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                    {b.status === BookingStatus.CONFIRMED && (
+                      <div className="flex gap-1.5 justify-end">
+                        <button
+                          type="button"
+                          disabled={busyBookingId === b.id}
+                          onClick={() => respondToBooking(b.id, BookingStatus.COMPLETED)}
+                          className="btn-secondary text-[11px] py-1.5 px-2.5"
+                          title="Marquer le séjour comme terminé"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Terminer
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyBookingId === b.id}
+                          onClick={() => respondToBooking(b.id, BookingStatus.CANCELLED)}
+                          className="btn-secondary text-[11px] py-1.5 px-2.5 text-coast-600"
+                          title="Annuler la réservation"
+                        >
+                          <X className="w-3.5 h-3.5" /> Annuler
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                <BookingChat bookingId={b.id} />
               </div>
             ))}
           </div>

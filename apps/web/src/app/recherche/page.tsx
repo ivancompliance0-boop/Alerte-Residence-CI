@@ -6,10 +6,13 @@ import Link from 'next/link';
 import { MapPin, Users, Search, BedDouble, Loader2, SlidersHorizontal } from 'lucide-react';
 import { apiRequest } from '../../lib/auth/api';
 import { formatCfa } from '../../lib/utils';
+import { useDictionary } from '../../lib/i18n/context';
+import { rechercheDictionary } from '../../lib/i18n/dictionaries/recherche';
 import { CI_COMMUNES } from '@alerte-residence/shared';
 
 function RechercheContent() {
   const searchParams = useSearchParams();
+  const t = useDictionary(rechercheDictionary);
 
   const [commune, setCommune] = useState(searchParams?.get('commune') || '');
   const [checkIn, setCheckIn] = useState(searchParams?.get('checkIn') || '');
@@ -57,7 +60,7 @@ function RechercheContent() {
         <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
           <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
           <select value={commune} onChange={(e) => setCommune(e.target.value)} className="w-full bg-transparent text-sm outline-none">
-            <option value="">Toutes les communes</option>
+            <option value="">{t.allCommunes}</option>
             {CI_COMMUNES.map((c) => (
               <option key={c.name} value={c.name}>
                 {c.name}
@@ -88,14 +91,14 @@ function RechercheContent() {
 
         <button type="submit" className="btn-accent px-6 py-2.5 justify-center">
           <Search className="w-4 h-4" />
-          Filtrer
+          {t.filter}
         </button>
       </form>
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-600 dark:text-slate-400">
           <SlidersHorizontal className="w-4 h-4 inline mr-1.5 text-brand-600" />
-          {isLoading ? 'Recherche en cours...' : `${total} résidence(s) trouvée(s)`}
+          {isLoading ? t.searching : t.resultsFound(total)}
         </p>
       </div>
 
@@ -105,7 +108,7 @@ function RechercheContent() {
         </div>
       ) : results.length === 0 ? (
         <div className="glass-card p-10 text-center text-sm text-slate-500">
-          Aucune résidence disponible pour ces critères. Essayez d&apos;élargir vos dates ou votre zone de recherche.
+          {t.noResults}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -131,10 +134,10 @@ function RechercheContent() {
                 </div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.title}</h3>
                 <p className="text-[11px] text-slate-500">
-                  {p.bedrooms} ch. · {p.maxGuests} voyageur(s) max
+                  {p.bedrooms} {t.bedroomsShort} · {p.maxGuests} {t.guestsMax}
                 </p>
                 <p className="text-sm font-black text-brand-600 dark:text-brand-400">
-                  {formatCfa(p.pricePerNightCfa)} <span className="text-[11px] font-medium text-slate-400">/ nuit</span>
+                  {formatCfa(p.pricePerNightCfa)} <span className="text-[11px] font-medium text-slate-400">{t.perNight}</span>
                 </p>
               </div>
             </Link>
