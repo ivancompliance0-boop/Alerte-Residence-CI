@@ -33,7 +33,7 @@ async function bootstrap() {
       if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
         callback(null, true);
       } else {
-        callback(null, true); // Souple pour les PWA
+        callback(new Error('Origine non autorisée par la politique CORS.'), false);
       }
     },
     credentials: true,
