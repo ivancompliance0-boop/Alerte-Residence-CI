@@ -1,6 +1,6 @@
-# Alerte Résidence 360 🇨🇮
+# Alerte Résidence 🇨🇮
 
-> **« Alerte résidence 360, trouvez, comparez et réservez en toute confiance votre séjour idéal. »**
+> **« Alerte Résidence, trouvez, comparez et réservez en toute confiance votre séjour idéal. »**
 
 Plateforme en ligne et solution SaaS basée à Abidjan, dédiée à la **centralisation, à la comparaison, à la réservation vérifiée et à la gestion opérationnelle des résidences meublées** en Côte d'Ivoire.
 
@@ -34,12 +34,18 @@ Alerte Résidence 360 combine une double offre de valeur :
 
 ---
 
-## 💎 Modèle Économique Hybride
+## 💎 Modèle Économique — Abonnements Pro
 
-1. **Commissions sur réservations** : Prélèvement sur les transactions validées.
-2. **Abonnements SaaS Propriétaires & Gérants** : Formules mensuelles et annuelles selon le volume de biens gérés.
-3. **Services de visibilité & Mise en avant** : Placements sponsorisés, badges de vérification premium et pack photos professionnelles.
-4. **Offres Entreprises B2B** : Tarifs négociés et gestion centralisée pour les sociétés, ONG et institutions.
+Publier une première annonce est gratuit ; au-delà, un abonnement actif est requis, avec un plafond d'annonces croissant selon la formule (voir [docs/DEMARRAGE.md](./docs/DEMARRAGE.md) pour la grille détaillée) :
+
+| Formule | Prix / mois | Annonces | Avantages clés |
+| :--- | :--- | :--- | :--- |
+| **Pro Basic 1** | 5 000 FCFA | 2 | Réservations, paiement Mobile Money |
+| **Pro Basic 2** | 10 000 FCFA | 5 | + Gestion des disponibilités |
+| **Pro Argent** | 25 000 FCFA | 15 | + Chat intégré, tableau de bord, export CSV, gestion d'équipe agence |
+| **Pro Golden** | 45 000 FCFA | 30 | + Gestion multi-propriétaires, rapport de suivi automatisé hebdomadaire |
+
+Remises sur engagement long : -10 % à partir de 6 mois, -20 % à partir de 12 mois.
 
 ---
 
@@ -85,6 +91,8 @@ pnpm dev
 - [docs/DEPLOIEMENT.md](./docs/DEPLOIEMENT.md) — Déploiement cloud Vercel + Render + Supabase
 - [docs/HORS-LIGNE.md](./docs/HORS-LIGNE.md) — Fonctionnement Offline-First & PWA
 - [docs/PAIEMENT.md](./docs/PAIEMENT.md) — Passerelle Mobile Money CinetPay
+- [docs/SECURITE.md](./docs/SECURITE.md) — Sécurité, RBAC et audit
+- [docs/ETAT-DAVANCEMENT.md](./docs/ETAT-DAVANCEMENT.md) — État d'avancement détaillé
 
 ---
 
