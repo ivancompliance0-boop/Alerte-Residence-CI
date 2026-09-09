@@ -18,7 +18,7 @@ export function SiteFooter() {
               </span>
             </div>
             <p className="leading-relaxed">
-              Trouvez, comparez et réservez en toute confiance votre séjour idéal en Côte d&apos;Ivoire. Marketplace &amp; solution SaaS pour propriétaires et gestionnaires.
+              Trouvez, comparez et réservez en toute confiance votre séjour idéal en Côte d&apos;Ivoire.
             </p>
             <p className="text-[11px] text-brand-600 dark:text-brand-400 font-semibold flex items-center gap-1">
               <CheckCircle className="w-3.5 h-3.5" /> Disponibilité vérifiée &amp; paiement sécurisé.
@@ -32,23 +32,23 @@ export function SiteFooter() {
               Urgences Côte d&apos;Ivoire
             </h3>
             <ul className="space-y-1.5 text-[11px]">
-              <li className="flex justify-between">
+              <li className="flex items-baseline gap-1.5">
                 <span>SODECI (Dépannage Eau) :</span>
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">175</strong>
               </li>
-              <li className="flex justify-between">
+              <li className="flex items-baseline gap-1.5">
                 <span>CIE (Dépannage Électricité) :</span>
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">179</strong>
               </li>
-              <li className="flex justify-between">
+              <li className="flex items-baseline gap-1.5">
                 <span>Sapeurs-Pompiers Militaires :</span>
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">180</strong>
               </li>
-              <li className="flex justify-between">
+              <li className="flex items-baseline gap-1.5">
                 <span>Police Secours :</span>
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">170 / 111</strong>
               </li>
-              <li className="flex justify-between">
+              <li className="flex items-baseline gap-1.5">
                 <span>SAMU Abidjan :</span>
                 <strong className="text-slate-800 dark:text-slate-200 font-mono">185</strong>
               </li>

@@ -1,7 +1,7 @@
 export const homeDictionary = {
   fr: {
     heroTitle1: 'Trouvez, comparez et réservez',
-    heroTitle2: 'votre séjour idéal en Côte d\'Ivoire',
+    heroTitle2: 'votre séjour idéal.',
     heroSubtitle: 'Studio, appartements et villas meublés partout en Côte d\'Ivoire avec disponibilité vérifiée et réservation sécurisée.',
     allCommunes: 'Toutes les communes',
     guests: 'voyageur(s)',
@@ -18,7 +18,7 @@ export const homeDictionary = {
   },
   en: {
     heroTitle1: 'Find, compare and book',
-    heroTitle2: 'your ideal stay in Côte d\'Ivoire',
+    heroTitle2: 'your ideal stay.',
     heroSubtitle: 'Studios, apartments and furnished villas across Côte d\'Ivoire with verified availability and secure booking.',
     allCommunes: 'All communes',
     guests: 'guest(s)',

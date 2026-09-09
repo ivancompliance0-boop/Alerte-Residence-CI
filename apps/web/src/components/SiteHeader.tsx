@@ -65,17 +65,13 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-xl transition-all">
+    <header className="sticky top-0 z-40 w-full bg-brand-800 shadow-md transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div>
-            <span className="font-bold text-lg tracking-tight text-brand-700 group-hover:text-brand-600 transition-colors">
-              Alerte Résidence
-            </span>
-            <p className="text-[10px] text-slate-500 hidden sm:block">
-              Résidences meublées &amp; gestion locative
-            </p>
+        <Link href="/" className="flex items-center group shrink-0">
+          <div className="bg-white rounded-xl px-2.5 py-1.5 shadow-sm group-hover:shadow-md transition-shadow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="Alerte Résidence CI" className="h-7 sm:h-8 w-auto" />
           </div>
         </Link>
 
@@ -90,10 +86,8 @@ export function SiteHeader() {
                 href={link.href}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all',
-                  isActive
-                    ? 'bg-brand-50 text-brand-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70',
-                  link.highlight && !isActive && 'text-brand-600 font-bold',
+                  isActive ? 'bg-white/15 text-white shadow-sm' : 'text-brand-100 hover:text-white hover:bg-white/10',
+                  link.highlight && !isActive && 'text-ivory-300 font-bold',
                 )}
               >
                 {Icon && <Icon className="w-4 h-4" />}
@@ -101,15 +95,18 @@ export function SiteHeader() {
               </Link>
             );
           })}
+        </nav>
 
-          {/* Menu déroulant */}
+        {/* Right Actions & User Account */}
+        <div className="flex items-center gap-2">
+          {/* Menu déroulant — à droite, à côté de Connexion */}
           <div className="relative" ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all',
-                menuOpen ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70',
+                menuOpen ? 'bg-white/15 text-white' : 'text-brand-100 hover:text-white hover:bg-white/10',
               )}
             >
               Menu
@@ -187,15 +184,12 @@ export function SiteHeader() {
               </div>
             )}
           </div>
-        </nav>
 
-        {/* Right Actions & User Account */}
-        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleLanguage}
             title={language === 'fr' ? 'Switch to English' : 'Passer en français'}
-            className="hidden sm:flex items-center justify-center w-9 h-8 rounded-lg text-xs font-extrabold text-slate-500 hover:text-brand-700 hover:bg-slate-100 transition-colors"
+            className="hidden sm:flex items-center justify-center w-9 h-8 rounded-lg text-xs font-extrabold text-brand-100 hover:text-white hover:bg-white/10 transition-colors"
           >
             {language === 'fr' ? 'EN' : 'FR'}
           </button>
@@ -203,20 +197,20 @@ export function SiteHeader() {
           {user ? (
             <div className="flex items-center gap-2">
               <div className="hidden lg:flex flex-col text-right">
-                <span className="text-xs font-bold text-slate-800 truncate max-w-[140px]">
+                <span className="text-xs font-bold text-white truncate max-w-[140px]">
                   {user.fullName}
                 </span>
-                <span className="text-[10px] text-slate-500 capitalize">{roleLabel(user.role)}</span>
+                <span className="text-[10px] text-brand-200 capitalize">{roleLabel(user.role)}</span>
               </div>
 
-              <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center border border-brand-300">
+              <div className="w-8 h-8 rounded-full bg-white text-brand-800 font-bold text-xs flex items-center justify-center border border-white/30">
                 {user.fullName.charAt(0).toUpperCase()}
               </div>
 
               <button
                 onClick={logout}
                 title="Se déconnecter"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-coast-600 hover:bg-coast-50 transition-colors"
+                className="p-1.5 rounded-lg text-brand-200 hover:text-coast-300 hover:bg-white/10 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -225,7 +219,7 @@ export function SiteHeader() {
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/connexion"
-                className="inline-flex px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                className="inline-flex px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white hover:bg-white/10 transition-colors"
               >
                 Connexion
               </Link>
@@ -236,7 +230,7 @@ export function SiteHeader() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"
+            className="md:hidden p-2 rounded-xl text-white hover:bg-white/10"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

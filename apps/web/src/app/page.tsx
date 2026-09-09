@@ -49,53 +49,60 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="space-y-16">
-      {/* Hero + Search */}
-      <section className="text-center space-y-8 pt-6">
-        <div className="space-y-4 max-w-2xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-            {t.heroTitle1}<br className="hidden sm:block" /> {t.heroTitle2}
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            {t.heroSubtitle}
-          </p>
+    <div className="space-y-20 sm:space-y-24">
+      {/* Hero immersif + Recherche */}
+      <section className="relative -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 overflow-hidden">
+        {/* Calque de secours (toujours visible) + photo (une fois deposee dans public/hero-appartement.jpg) + voile sombre 50% */}
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700" />
+        <div className="absolute inset-0 bg-[url('/hero-appartement.jpg')] bg-cover bg-center" />
+        <div className="absolute inset-0 bg-slate-950/50" />
+
+        <div className="relative z-10 text-center space-y-10 px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
+          <div className="space-y-6 max-w-2xl mx-auto">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight text-balance">
+              {t.heroTitle1}<br className="hidden sm:block" /> {t.heroTitle2}
+            </h1>
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-lg mx-auto">
+              {t.heroSubtitle}
+            </p>
+          </div>
+
+          <form onSubmit={handleSearch} className="glass-panel max-w-2xl mx-auto p-3 sm:p-4 flex flex-col sm:flex-row items-stretch gap-2">
+            <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+              <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
+              <select
+                value={commune}
+                onChange={(e) => setCommune(e.target.value)}
+                className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
+              >
+                <option value="">{t.allCommunes}</option>
+                {CI_COMMUNES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 sm:w-40">
+              <Users className="w-4 h-4 text-brand-600 shrink-0" />
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={guests}
+                onChange={(e) => setGuests(parseInt(e.target.value, 10) || 1)}
+                className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
+              />
+              <span className="text-xs text-slate-400 whitespace-nowrap">{t.guests}</span>
+            </div>
+
+            <button type="submit" className="btn-accent px-6 py-2.5 justify-center">
+              <Search className="w-4 h-4" />
+              {t.search}
+            </button>
+          </form>
         </div>
-
-        <form onSubmit={handleSearch} className="glass-panel max-w-2xl mx-auto p-3 sm:p-4 flex flex-col sm:flex-row items-stretch gap-2">
-          <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-            <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
-            <select
-              value={commune}
-              onChange={(e) => setCommune(e.target.value)}
-              className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
-            >
-              <option value="">{t.allCommunes}</option>
-              {CI_COMMUNES.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 sm:w-40">
-            <Users className="w-4 h-4 text-brand-600 shrink-0" />
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={guests}
-              onChange={(e) => setGuests(parseInt(e.target.value, 10) || 1)}
-              className="w-full bg-transparent text-sm outline-none text-slate-800 dark:text-slate-200"
-            />
-            <span className="text-xs text-slate-400 whitespace-nowrap">{t.guests}</span>
-          </div>
-
-          <button type="submit" className="btn-accent px-6 py-2.5 justify-center">
-            <Search className="w-4 h-4" />
-            {t.search}
-          </button>
-        </form>
       </section>
 
       {/* Value Props */}
