@@ -1,3 +1,5 @@
+import { getRequiredSecret } from './secrets';
+
 export default () => ({
   port: parseInt(process.env.PORT || '3001', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -8,9 +10,9 @@ export default () => ({
     ssl: process.env.DATABASE_SSL === 'true',
   },
   jwt: {
-    accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_access_secret_super_secure_key_min_32_chars_2026!',
+    accessSecret: getRequiredSecret('JWT_ACCESS_SECRET', 'dev_access_secret_super_secure_key_min_32_chars_2026!'),
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
-    refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret_super_secure_key_min_32_chars_2026!',
+    refreshSecret: getRequiredSecret('JWT_REFRESH_SECRET', 'dev_refresh_secret_super_secure_key_min_32_chars_2026!'),
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   },
   storage: {

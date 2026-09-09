@@ -61,22 +61,43 @@ export class CinetPayGateway implements PaymentGateway {
     const transactionId = body.cpm_trans_id || body.transaction_id;
     const token = headers['x-token'] || headers['X-Token'];
 
-    // Vérification de la signature HMAC si secrète fournie
-    if (this.secretKey && token) {
-      const expectedToken = crypto
-        .createHmac('sha256', this.secretKey)
-        .update(JSON.stringify(body))
-        .digest('hex');
+    // Échec fermé : sans secret configuré ou sans signature fournie, le webhook est rejeté
+    // par défaut plutôt que d'être accepté sans vérification (ce endpoint est public).
+    if (!this.secretKey) {
+      this.logger.error(
+        `CINETPAY_WEBHOOK_SECRET non configuré : webhook rejeté par défaut pour la transaction ${transactionId}.`,
+      );
+      return {
+        isValid: false,
+        transactionReference: transactionId,
+        status: PaymentStatus.FAILED,
+        errorMessage: 'Configuration webhook manquante côté serveur.',
+      };
+    }
 
-      if (token !== expectedToken) {
-        this.logger.warn(`Invalid CinetPay HMAC signature for transaction ${transactionId}`);
-        return {
-          isValid: false,
-          transactionReference: transactionId,
-          status: PaymentStatus.FAILED,
-          errorMessage: 'Signature webhook non valide',
-        };
-      }
+    if (!token) {
+      this.logger.warn(`Webhook CinetPay sans en-tête de signature x-token pour la transaction ${transactionId}`);
+      return {
+        isValid: false,
+        transactionReference: transactionId,
+        status: PaymentStatus.FAILED,
+        errorMessage: 'Signature webhook manquante',
+      };
+    }
+
+    const expectedToken = crypto
+      .createHmac('sha256', this.secretKey)
+      .update(JSON.stringify(body))
+      .digest('hex');
+
+    if (token !== expectedToken) {
+      this.logger.warn(`Invalid CinetPay HMAC signature for transaction ${transactionId}`);
+      return {
+        isValid: false,
+        transactionReference: transactionId,
+        status: PaymentStatus.FAILED,
+        errorMessage: 'Signature webhook non valide',
+      };
     }
 
     // Vérification du statut de la transaction auprès de CinetPay (/payment/check)
