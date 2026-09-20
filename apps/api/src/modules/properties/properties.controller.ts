@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Patch,
+  Delete,
   Get,
   Param,
   Query,
@@ -21,6 +22,10 @@ import {
   CreatePropertyDto,
   UpdatePropertySchema,
   UpdatePropertyDto,
+  PublishPropertySchema,
+  PublishPropertyDto,
+  CreateBoostSchema,
+  CreateBoostDto,
   SearchPropertiesQuerySchema,
   SearchPropertiesQueryDto,
   UserRole,
@@ -54,8 +59,12 @@ export class PropertiesController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
   @Post(':id/publish')
-  async publish(@Param('id') id: string, @CurrentUser() user: any) {
-    return this.propertiesService.publish(id, user);
+  async publish(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(PublishPropertySchema)) dto: PublishPropertyDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.propertiesService.publish(id, user, dto);
   }
 
   @UseGuards(RolesGuard)
@@ -63,6 +72,24 @@ export class PropertiesController {
   @Post(':id/unpublish')
   async unpublish(@Param('id') id: string, @CurrentUser() user: any) {
     return this.propertiesService.unpublish(id, user);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
+  @Delete(':id')
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.propertiesService.remove(id, user);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
+  @Post(':id/boost')
+  async boost(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(CreateBoostSchema)) dto: CreateBoostDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.propertiesService.createBoost(id, dto, user);
   }
 
   @UseGuards(RolesGuard)

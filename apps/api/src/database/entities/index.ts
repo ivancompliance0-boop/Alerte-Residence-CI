@@ -13,3 +13,5 @@ export * from './audit-log.entity';
 export * from './chat-message.entity';
 export * from './activity-report.entity';
 export * from './contact-message.entity';
+export * from './property-boost.entity';
+export * from './rating.entity';

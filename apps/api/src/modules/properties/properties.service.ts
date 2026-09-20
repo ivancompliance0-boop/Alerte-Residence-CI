@@ -1,18 +1,24 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Property, PropertyPhoto, Booking } from '../../database/entities';
+import { Property, PropertyPhoto, Booking, PropertyBoost } from '../../database/entities';
 import {
   CreatePropertyDto,
   UpdatePropertyDto,
+  PublishPropertyDto,
   SearchPropertiesQueryDto,
+  CreateBoostDto,
   PropertyStatus,
   BookingStatus,
   UserRole,
   AgencyRole,
   FREE_LISTING_LIMIT,
+  BoostStatus,
+  BOOST_PRICING,
 } from '@alerte-residence/shared';
 import { StorageService } from '../storage/storage.service';
 import { PlanService } from '../../common/services/plan.service';
+import { PaymentsService } from '../payments/payments.service';
+import { EmailService } from '../email/email.service';
 
 @Injectable()
 export class PropertiesService {
@@ -20,6 +26,8 @@ export class PropertiesService {
     private dataSource: DataSource,
     private storageService: StorageService,
     private planService: PlanService,
+    private paymentsService: PaymentsService,
+    private emailService: EmailService,
   ) {}
 
   async create(dto: CreatePropertyDto, user: any) {
@@ -97,7 +105,7 @@ export class PropertiesService {
     return this.findById(id);
   }
 
-  async publish(id: string, user: any) {
+  async publish(id: string, user: any, dto: PublishPropertyDto) {
     const propertyRepo = this.dataSource.getRepository(Property);
     const property = await this.getOwnedProperty(id, user);
 
@@ -105,8 +113,15 @@ export class PropertiesService {
       throw new BadRequestException('Ajoutez au moins une photo avant de publier votre annonce.');
     }
 
+    // La déclaration de bonne foi (case cochée côté client) est déjà exigée par PublishPropertySchema
+    // (déclarationAccepted doit valoir strictement true) ; on ne peut pas atteindre ce point sans elle.
+    void dto;
+
     property.status = PropertyStatus.PUBLISHED;
     await propertyRepo.save(property);
+
+    await this.emailService.sendPropertyPublishedEmail(user.email, user.fullName, property.title);
+
     return this.findById(id);
   }
 
@@ -116,6 +131,42 @@ export class PropertiesService {
     property.status = PropertyStatus.SUSPENDED;
     await propertyRepo.save(property);
     return this.findById(id);
+  }
+
+  /** Supprime définitivement une annonce. Refusé si des réservations (même passées) existent, pour préserver l'historique. */
+  async remove(id: string, user: any) {
+    const propertyRepo = this.dataSource.getRepository(Property);
+    const bookingRepo = this.dataSource.getRepository(Booking);
+    const property = await this.getOwnedProperty(id, user);
+
+    const bookingsCount = await bookingRepo.count({ where: { propertyId: property.id } });
+    if (bookingsCount > 0) {
+      throw new BadRequestException(
+        'Cette annonce a des réservations associées et ne peut pas être supprimée. Dépubliez-la plutôt pour la retirer de la recherche.',
+      );
+    }
+
+    await propertyRepo.remove(property);
+    return { success: true };
+  }
+
+  /** Initie l'achat d'une mise en avant payante (boost) pour une annonce. */
+  async createBoost(id: string, dto: CreateBoostDto, user: any) {
+    const property = await this.getOwnedProperty(id, user);
+    const { priceCfa, durationDays } = BOOST_PRICING[dto.tier];
+
+    const boostRepo = this.dataSource.getRepository(PropertyBoost);
+    const boost = await boostRepo.save(
+      boostRepo.create({
+        propertyId: property.id,
+        tier: dto.tier,
+        amountCfa: priceCfa,
+        durationDays,
+        status: BoostStatus.PENDING,
+      }),
+    );
+
+    return this.paymentsService.createBoostCheckout(boost, property.title, dto.paymentMethod, dto.phoneNumber, user);
   }
 
   async addPhoto(id: string, file: Express.Multer.File, user: any) {
@@ -209,11 +260,24 @@ export class PropertiesService {
       );
     }
 
-    query.orderBy('p.createdAt', 'DESC');
-    query.skip(skip).take(limit);
+    const countQuery = query.clone();
 
-    const [items, total] = await query.getManyAndCount();
-    const formatted = await Promise.all(items.map((p) => this.formatPropertyResponse(p)));
+    // Mise en avant payante (boost) : les annonces boostées actives remontent en tête
+    const boostExists = `EXISTS (
+      SELECT 1 FROM property_boosts pb
+      WHERE pb."propertyId" = p.id AND pb.status = 'active' AND pb."endsAt" > now()
+    )`;
+    query
+      .addSelect(boostExists, 'isboosted')
+      .orderBy('isboosted', 'DESC')
+      .addOrderBy('p.createdAt', 'DESC')
+      .skip(skip)
+      .take(limit);
+
+    const [{ entities, raw }, total] = await Promise.all([query.getRawAndEntities(), countQuery.getCount()]);
+    const formatted = await Promise.all(
+      entities.map((p, i) => this.formatPropertyResponse(p, raw[i]?.isboosted === true)),
+    );
 
     return {
       items: formatted,
@@ -276,7 +340,7 @@ export class PropertiesService {
     return property;
   }
 
-  private async formatPropertyResponse(property: Property) {
+  private async formatPropertyResponse(property: Property, isBoosted = false) {
     let lat = 5.3484;
     let lng = -4.0270;
 
@@ -322,6 +386,7 @@ export class PropertiesService {
       cleaningFeeCfa: property.cleaningFeeCfa,
       minStayNights: property.minStayNights,
       trustScore: property.trustScore,
+      isBoosted,
       ownerId: property.ownerId,
       organizationId: property.organizationId,
       photos: (property.photos || [])

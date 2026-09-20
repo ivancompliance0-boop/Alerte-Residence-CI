@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { Payment, Subscription, User, Organization, Booking, Notification } from '../../database/entities';
+import { Payment, Subscription, User, Organization, Booking, Notification, PropertyBoost } from '../../database/entities';
 import {
   CreateSubscriptionDto,
   SubscriptionPlan,
@@ -10,6 +10,8 @@ import {
   BookingStatus,
   UserRole,
   AgencyRole,
+  BoostStatus,
+  BOOST_PRICING,
 } from '@alerte-residence/shared';
 import { CinetPayGateway } from './gateways/cinetpay.gateway';
 import { MockGateway } from './gateways/mock.gateway';
@@ -153,10 +155,52 @@ export class PaymentsService {
     };
   }
 
+  async createBoostCheckout(boost: PropertyBoost, propertyTitle: string, paymentMethod: PaymentMethod, phoneNumber: string | undefined, user: any) {
+    const payRepo = this.dataSource.getRepository(Payment);
+    const transactionRef = `ARCI_BST_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+    await payRepo.save(
+      payRepo.create({
+        boostId: boost.id,
+        amountCfa: boost.amountCfa,
+        paymentMethod,
+        status: PaymentStatus.PENDING,
+        transactionReference: transactionRef,
+        phoneNumber: phoneNumber || user.phone,
+      }),
+    );
+
+    const returnUrl = process.env.PAYMENT_RETURN_URL
+      ? process.env.PAYMENT_RETURN_URL.replace('/abonnement/retour', '/reservation/retour')
+      : 'http://localhost:3000/reservation/retour';
+    const notifyUrl = process.env.PAYMENT_NOTIFY_URL || 'http://localhost:3001/payments/webhook/cinetpay';
+
+    const session = await this.gateway.initiatePayment({
+      transactionReference: transactionRef,
+      amountCfa: boost.amountCfa,
+      description: `Mise en avant "${propertyTitle}" — ${BOOST_PRICING[boost.tier].label} (${boost.durationDays} jours)`,
+      customerName: user.fullName,
+      customerEmail: user.email,
+      customerPhone: phoneNumber || user.phone,
+      paymentMethod,
+      returnUrl,
+      notifyUrl,
+      metadata: { boostId: boost.id, userId: user.id },
+    });
+
+    return {
+      boostId: boost.id,
+      transactionReference: transactionRef,
+      amountCfa: boost.amountCfa,
+      paymentUrl: session.paymentUrl,
+    };
+  }
+
   async handleWebhook(headers: Record<string, any>, body: Record<string, any>) {
     const payRepo = this.dataSource.getRepository(Payment);
     const subRepo = this.dataSource.getRepository(Subscription);
     const bookingRepo = this.dataSource.getRepository(Booking);
+    const boostRepo = this.dataSource.getRepository(PropertyBoost);
     const userRepo = this.dataSource.getRepository(User);
     const orgRepo = this.dataSource.getRepository(Organization);
     const notifRepo = this.dataSource.getRepository(Notification);
@@ -169,7 +213,7 @@ export class PaymentsService {
 
     const payment = await payRepo.findOne({
       where: { transactionReference: verification.transactionReference },
-      relations: ['subscription', 'booking', 'booking.property'],
+      relations: ['subscription', 'booking', 'booking.property', 'boost'],
     });
 
     if (!payment) {
@@ -229,6 +273,28 @@ export class PaymentsService {
             errorMessage: verification.errorMessage,
             transactionReference: payment.transactionReference,
           },
+        });
+      }
+
+      return { status: 'processed', paymentStatus: payment.status };
+    }
+
+    if (payment.boostId) {
+      const boost = payment.boost;
+      if (!boost) return { status: 'ok' };
+
+      if (verification.status === PaymentStatus.SUCCESS) {
+        const now = new Date();
+        boost.status = BoostStatus.ACTIVE;
+        boost.startsAt = now;
+        boost.endsAt = new Date(now.getTime() + boost.durationDays * 24 * 3600 * 1000);
+        await boostRepo.save(boost);
+
+        await this.auditService.log({
+          action: 'BOOST_PAYMENT_SUCCESS',
+          entityName: 'PropertyBoost',
+          entityId: boost.id,
+          details: { amountCfa: payment.amountCfa, transactionReference: payment.transactionReference },
         });
       }
 
