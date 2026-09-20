@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserRole, PropertyType, BookingStatus, SubscriptionPlan, PaymentMethod } from './enums';
+import { UserRole, PropertyType, BookingStatus, SubscriptionPlan, PaymentMethod, BoostTier, RatingStatus } from './enums';
 import { CI_BOUNDS } from './geo';
 
 export const LocationSchema = z.object({
@@ -40,6 +40,15 @@ export type CreatePropertyDto = z.infer<typeof CreatePropertySchema>;
 export const UpdatePropertySchema = CreatePropertySchema.partial();
 
 export type UpdatePropertyDto = z.infer<typeof UpdatePropertySchema>;
+
+// Déclaration de bonne foi requise avant publication d'une annonce
+export const PublishPropertySchema = z.object({
+  declarationAccepted: z.literal(true, {
+    errorMap: () => ({ message: 'Vous devez accepter la déclaration avant de publier votre annonce.' }),
+  }),
+});
+
+export type PublishPropertyDto = z.infer<typeof PublishPropertySchema>;
 
 export const SearchPropertiesQuerySchema = z.object({
   commune: z.string().optional(),
@@ -170,3 +179,27 @@ export const CreateAgencyMemberSchema = z.object({
 });
 
 export type CreateAgencyMemberDto = z.infer<typeof CreateAgencyMemberSchema>;
+
+// Mise en avant payante d'une annonce (boost)
+export const CreateBoostSchema = z.object({
+  propertyId: z.string().uuid('Identifiant de bien invalide'),
+  tier: z.nativeEnum(BoostTier),
+  paymentMethod: z.nativeEnum(PaymentMethod),
+  phoneNumber: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de paiement requis').optional(),
+});
+
+export type CreateBoostDto = z.infer<typeof CreateBoostSchema>;
+
+// Note de satisfaction voyageur -> propriétaire (liée à une réservation terminée)
+export const CreateRatingSchema = z.object({
+  score: z.number().int().min(1, 'La note doit être comprise entre 1 et 5').max(5, 'La note doit être comprise entre 1 et 5'),
+  comment: z.string().max(500, 'Le commentaire ne doit pas dépasser 500 caractères').optional(),
+});
+
+export type CreateRatingDto = z.infer<typeof CreateRatingSchema>;
+
+export const ModerateRatingSchema = z.object({
+  status: z.enum([RatingStatus.APPROVED, RatingStatus.REJECTED]),
+});
+
+export type ModerateRatingDto = z.infer<typeof ModerateRatingSchema>;

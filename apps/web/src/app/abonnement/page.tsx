@@ -13,6 +13,7 @@ import {
   PhoneCall,
   Loader2,
   AlertCircle,
+  Gift,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth/context';
 import { apiRequest } from '../../lib/auth/api';
@@ -48,26 +49,11 @@ export default function AbonnementPage() {
 
   const plans = [
     {
-      id: SubscriptionPlan.PRO_BASIC_1,
-      name: 'Pro Basic 1',
-      subtitle: 'Pour démarrer avec un premier bien',
-      monthlyPrice: 5000,
-      badge: 'Basic',
-      icon: Sparkles,
-      color: 'border-slate-300',
-      features: [
-        'Publication de 2 annonces',
-        'Réception et gestion des réservations',
-        'Paiement Mobile Money sécurisé des séjours',
-        'Support propriétaire à la demande',
-      ],
-    },
-    {
       id: SubscriptionPlan.PRO_BASIC_2,
-      name: 'Pro Basic 2',
+      name: 'Offre Pro',
       subtitle: 'Pour quelques biens en gestion directe',
       monthlyPrice: 10000,
-      badge: 'Basic +',
+      badge: 'Pro',
       icon: Building,
       color: 'border-slate-300',
       features: [
@@ -223,6 +209,43 @@ export default function AbonnementPage() {
 
       {/* Pricing Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Offre départ — gratuite, pas d'abonnement à souscrire */}
+        <div className="glass-card p-6 flex flex-col justify-between border-2 border-dashed border-slate-300 dark:border-slate-700">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                <Gift className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Gratuit
+              </span>
+            </div>
+            <div>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">Offre départ</h3>
+              <p className="text-[11px] text-slate-500">Pour découvrir la plateforme sans engagement</p>
+            </div>
+            <div className="pt-2">
+              <div className="flex items-baseline gap-1">
+                <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">0 FCFA</span>
+              </div>
+              <span className="text-[10px] text-slate-500 font-medium">toujours actif par défaut</span>
+            </div>
+            <ul className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+              {['Publication de 3 annonces', 'Réception de réservation', 'Paiement Mobile Money'].map((feat, i) => (
+                <li key={i} className="flex items-start gap-2 text-slate-600 dark:text-slate-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="pt-6">
+            <span className="block w-full text-center py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              Formule active par défaut
+            </span>
+          </div>
+        </div>
+
         {plans.map((plan) => {
           const Icon = plan.icon;
           const isSelected = selectedPlan === plan.id;

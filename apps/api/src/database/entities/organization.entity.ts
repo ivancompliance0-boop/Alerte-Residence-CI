@@ -40,7 +40,7 @@ export class Organization {
   @Column({ type: 'timestamptz', nullable: true })
   entitledUntil?: Date | null;
 
-  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.PRO_BASIC_1 })
+  @Column({ type: 'enum', enum: SubscriptionPlan, default: SubscriptionPlan.PRO_BASIC_2 })
   subscriptionPlan!: SubscriptionPlan;
 
   @OneToMany(() => User, (user) => user.organization)

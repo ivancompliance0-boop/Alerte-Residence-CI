@@ -324,11 +324,8 @@ export class PaymentsService {
   }
 
   private calculatePlanPriceCfa(plan: SubscriptionPlan, months: number): number {
-    let monthlyPrice = 5000;
+    let monthlyPrice = 10000;
     switch (plan) {
-      case SubscriptionPlan.PRO_BASIC_1:
-        monthlyPrice = 5000; // 2 annonces
-        break;
       case SubscriptionPlan.PRO_BASIC_2:
         monthlyPrice = 10000; // 5 annonces
         break;
@@ -352,10 +349,8 @@ export class PaymentsService {
 
   private getPlanLabel(plan: SubscriptionPlan): string {
     switch (plan) {
-      case SubscriptionPlan.PRO_BASIC_1:
-        return 'Pro Basic 1';
       case SubscriptionPlan.PRO_BASIC_2:
-        return 'Pro Basic 2';
+        return 'Offre Pro';
       case SubscriptionPlan.PRO_ARGENT:
         return 'Pro Argent';
       case SubscriptionPlan.PRO_GOLDEN:

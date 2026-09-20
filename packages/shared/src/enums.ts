@@ -35,18 +35,16 @@ export enum SyncStatus {
 }
 
 export enum SubscriptionPlan {
-  PRO_BASIC_1 = 'pro_basic_1',
   PRO_BASIC_2 = 'pro_basic_2',
   PRO_ARGENT = 'pro_argent',
   PRO_GOLDEN = 'pro_golden',
 }
 
-/** Nombre d'annonces publiables simultanément sans abonnement actif. */
-export const FREE_LISTING_LIMIT = 1;
+/** Nombre d'annonces publiables simultanément sans abonnement actif (Offre départ gratuite). */
+export const FREE_LISTING_LIMIT = 3;
 
 /** Plafond d'annonces publiables selon la formule Pro active. */
 export const PLAN_LISTING_LIMITS: Record<SubscriptionPlan, number> = {
-  [SubscriptionPlan.PRO_BASIC_1]: 2,
   [SubscriptionPlan.PRO_BASIC_2]: 5,
   [SubscriptionPlan.PRO_ARGENT]: 15,
   [SubscriptionPlan.PRO_GOLDEN]: 30,
@@ -63,7 +61,6 @@ export const TRACKING_REPORT_PLAN = SubscriptionPlan.PRO_GOLDEN;
 
 /** Ordre croissant des formules, utilisé pour les comparaisons "plan >= X". */
 export const SUBSCRIPTION_PLAN_ORDER: SubscriptionPlan[] = [
-  SubscriptionPlan.PRO_BASIC_1,
   SubscriptionPlan.PRO_BASIC_2,
   SubscriptionPlan.PRO_ARGENT,
   SubscriptionPlan.PRO_GOLDEN,
@@ -100,4 +97,27 @@ export enum PaymentStatus {
   SUCCESS = 'success',
   FAILED = 'failed',
   CANCELLED = 'cancelled',
+}
+
+export enum BoostTier {
+  BOOSTER = 'booster',
+  BOOSTER_PRO = 'booster_pro',
+}
+
+export enum BoostStatus {
+  PENDING = 'pending',
+  ACTIVE = 'active',
+  EXPIRED = 'expired',
+}
+
+/** Tarif et durée de mise en avant de chaque formule de boost. */
+export const BOOST_PRICING: Record<BoostTier, { priceCfa: number; durationDays: number; label: string }> = {
+  [BoostTier.BOOSTER]: { priceCfa: 5000, durationDays: 5, label: 'Booster' },
+  [BoostTier.BOOSTER_PRO]: { priceCfa: 10000, durationDays: 15, label: 'Booster Pro' },
+};
+
+export enum RatingStatus {
+  PENDING = 'pending',
+  APPROVED = 'approved',
+  REJECTED = 'rejected',
 }
