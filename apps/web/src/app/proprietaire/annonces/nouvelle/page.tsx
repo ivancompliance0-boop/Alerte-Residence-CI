@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { RequireAuth } from '../../../../components/RequireAuth';
 import { MapPicker } from '../../../../components/MapPicker';
+import { PublishDeclarationModal } from '../../../../components/PublishDeclarationModal';
 import { apiRequest } from '../../../../lib/auth/api';
 import {
   PropertyType,
@@ -59,6 +60,7 @@ function NouvelleAnnonceContent() {
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showDeclaration, setShowDeclaration] = useState(false);
 
   const toggleAmenity = (a: string) => {
     setAmenities((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -69,7 +71,17 @@ function NouvelleAnnonceContent() {
     setPhotoFiles((prev) => [...prev, ...files].slice(0, 8));
   };
 
-  const handleSubmit = async () => {
+  const handleSubmitClick = () => {
+    // La déclaration de bonne foi n'est requise que si l'annonce sera effectivement publiée
+    // (au moins une photo) ; sans photo, elle reste en brouillon sans passer par cette étape.
+    if (photoFiles.length > 0) {
+      setShowDeclaration(true);
+    } else {
+      handleCreate(false);
+    }
+  };
+
+  const handleCreate = async (publish: boolean) => {
     setIsSubmitting(true);
     setErrorMsg(null);
 
@@ -105,13 +117,17 @@ function NouvelleAnnonceContent() {
         });
       }
 
-      if (photoFiles.length > 0) {
-        await apiRequest(`/properties/${property.id}/publish`, { method: 'POST' });
+      if (publish) {
+        await apiRequest(`/properties/${property.id}/publish`, {
+          method: 'POST',
+          body: JSON.stringify({ declarationAccepted: true }),
+        });
       }
 
       router.push('/proprietaire/annonces');
     } catch (err: any) {
       setErrorMsg(err.message || 'Échec de la création de l\'annonce.');
+      setShowDeclaration(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -269,7 +285,7 @@ function NouvelleAnnonceContent() {
               <button type="button" onClick={() => setStep(2)} className="btn-secondary flex-1">
                 <ArrowLeft className="w-4 h-4" /> Précédent
               </button>
-              <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="btn-accent flex-1">
+              <button type="button" onClick={handleSubmitClick} disabled={isSubmitting} className="btn-accent flex-1">
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 {isSubmitting ? 'Publication...' : 'Publier l\'annonce'}
               </button>
@@ -277,6 +293,13 @@ function NouvelleAnnonceContent() {
           </>
         )}
       </div>
+
+      <PublishDeclarationModal
+        open={showDeclaration}
+        isSubmitting={isSubmitting}
+        onCancel={() => setShowDeclaration(false)}
+        onConfirm={() => handleCreate(true)}
+      />
     </div>
   );
 }

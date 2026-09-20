@@ -2,16 +2,77 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarCheck, MapPin, Loader2, BedDouble } from 'lucide-react';
+import { CalendarCheck, MapPin, Loader2, BedDouble, Star } from 'lucide-react';
 import { RequireAuth } from '../../components/RequireAuth';
 import { BookingStatusBadge } from '../../components/BookingStatusBadge';
 import { BookingChat } from '../../components/BookingChat';
 import { apiRequest } from '../../lib/auth/api';
 import { formatCfa, formatDateOnlyFr } from '../../lib/utils';
+import { BookingStatus } from '@alerte-residence/shared';
+
+function RatingForm({ bookingId, onDone }: { bookingId: string; onDone: () => void }) {
+  const [score, setScore] = useState(0);
+  const [comment, setComment] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (score < 1) {
+      setError('Choisissez une note de 1 à 5 étoiles.');
+      return;
+    }
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await apiRequest(`/bookings/${bookingId}/rating`, {
+        method: 'POST',
+        body: JSON.stringify({ score, comment: comment.trim() || undefined }),
+      });
+      onDone();
+    } catch (err: any) {
+      if ((err.message || '').toLowerCase().includes('déjà noté')) {
+        onDone();
+      } else {
+        setError(err.message || "Échec de l'envoi de la note.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Noter ce séjour</p>
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => setScore(n)} aria-label={`${n} étoiles`}>
+            <Star
+              className={`w-5 h-5 ${n <= score ? 'fill-ivory-500 text-ivory-500' : 'text-slate-300 dark:text-slate-700'}`}
+            />
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        rows={2}
+        maxLength={500}
+        placeholder="Un commentaire sur votre séjour (facultatif)"
+        className="input-field text-xs"
+      />
+      {error && <p className="text-[11px] text-rose-600">{error}</p>}
+      <button type="button" onClick={submit} disabled={isSubmitting} className="btn-accent text-xs py-1.5 px-3">
+        {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+        {isSubmitting ? 'Envoi...' : 'Envoyer ma note'}
+      </button>
+    </div>
+  );
+}
 
 export default function MesReservationsPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [ratedBookingIds, setRatedBookingIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     apiRequest('/bookings/mine')
@@ -78,6 +139,17 @@ export default function MesReservationsPage() {
                 </div>
 
                 <BookingChat bookingId={b.id} />
+
+                {b.status === BookingStatus.COMPLETED && (
+                  ratedBookingIds.has(b.id) ? (
+                    <p className="text-[11px] text-emerald-600 font-medium">Merci, votre note a bien été enregistrée.</p>
+                  ) : (
+                    <RatingForm
+                      bookingId={b.id}
+                      onDone={() => setRatedBookingIds((prev) => new Set(prev).add(b.id))}
+                    />
+                  )
+                )}
               </div>
             ))}
           </div>

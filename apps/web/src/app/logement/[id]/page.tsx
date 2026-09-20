@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Sparkles,
   Check,
+  Star,
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth/context';
 import { apiRequest } from '../../../lib/auth/api';
@@ -29,6 +30,7 @@ export default function LogementDetailPage() {
 
   const [property, setProperty] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [ratings, setRatings] = useState<{ average: number | null; count: number; items: any[] } | null>(null);
 
   const [checkInDate, setCheckInDate] = useState('');
   const [checkOutDate, setCheckOutDate] = useState('');
@@ -45,6 +47,9 @@ export default function LogementDetailPage() {
       .then(setProperty)
       .catch(() => setProperty(null))
       .finally(() => setIsLoading(false));
+    apiRequest(`/properties/${id}/ratings`)
+      .then(setRatings)
+      .catch(() => setRatings(null));
   }, [id]);
 
   const nightsCount =
@@ -145,6 +150,12 @@ export default function LogementDetailPage() {
                 {t.trustScore} {property.trustScore.toFixed(1)}
               </span>
             )}
+            {ratings && ratings.average !== null && (
+              <span className="ml-2 inline-flex items-center gap-1 text-ivory-700 dark:text-ivory-400 font-semibold">
+                <Star className="w-3.5 h-3.5 fill-current" />
+                {ratings.average} ({ratings.count} avis)
+              </span>
+            )}
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">{property.title}</h1>
 
@@ -174,6 +185,29 @@ export default function LogementDetailPage() {
                     <Check className="w-3 h-3 text-brand-600" />
                     {a.replace(/_/g, ' ')}
                   </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {ratings && ratings.items.length > 0 && (
+            <div className="pt-6 space-y-3">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Avis des voyageurs ({ratings.count})
+              </h3>
+              <div className="space-y-3">
+                {ratings.items.map((r: any) => (
+                  <div key={r.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{r.authorName || 'Voyageur'}</p>
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star key={n} className={`w-3.5 h-3.5 ${n <= r.score ? 'fill-ivory-500 text-ivory-500' : 'text-slate-300 dark:text-slate-700'}`} />
+                        ))}
+                      </div>
+                    </div>
+                    {r.comment && <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{r.comment}</p>}
+                  </div>
                 ))}
               </div>
             </div>

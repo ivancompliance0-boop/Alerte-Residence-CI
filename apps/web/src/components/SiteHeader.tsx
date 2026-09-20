@@ -19,6 +19,7 @@ import {
   CreditCard,
   HelpCircle,
   Mail,
+  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -49,6 +50,7 @@ export function SiteHeader() {
     ...(user ? [{ href: '/mes-reservations', label: 'Mes réservations', icon: CalendarCheck }] : []),
     ...(isHost ? [{ href: '/proprietaire/annonces', label: 'Mes annonces', icon: Building2 }] : []),
     ...(isHost ? [{ href: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 }] : []),
+    ...(user?.role === UserRole.ADMIN ? [{ href: '/admin/avis', label: 'Modération avis', icon: ShieldCheck }] : []),
   ];
 
   const roleLabel = (role?: UserRole) => {

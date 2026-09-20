@@ -3,7 +3,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { MapPin, Users, Search, BedDouble, Loader2, SlidersHorizontal } from 'lucide-react';
+import { MapPin, Users, Search, BedDouble, Loader2, SlidersHorizontal, Star } from 'lucide-react';
 import { apiRequest } from '../../lib/auth/api';
 import { formatCfa } from '../../lib/utils';
 import { useDictionary } from '../../lib/i18n/context';
@@ -118,13 +118,18 @@ function RechercheContent() {
               href={`/logement/${p.id}`}
               className="glass-card overflow-hidden group hover:shadow-glow transition-all"
             >
-              <div className="h-40 bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div className="h-40 bg-slate-200 dark:bg-slate-800 overflow-hidden relative">
                 {p.photos?.[0]?.url ? (
                   <img src={p.photos[0].url} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-400">
                     <BedDouble className="w-8 h-8" />
                   </div>
+                )}
+                {p.isBoosted && (
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ivory-500 text-slate-900">
+                    <Star className="w-3 h-3" /> En vedette
+                  </span>
                 )}
               </div>
               <div className="p-4 space-y-1.5">
