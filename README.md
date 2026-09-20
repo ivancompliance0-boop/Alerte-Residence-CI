@@ -36,16 +36,31 @@ Alerte Résidence 360 combine une double offre de valeur :
 
 ## 💎 Modèle Économique — Abonnements Pro
 
-Publier une première annonce est gratuit ; au-delà, un abonnement actif est requis, avec un plafond d'annonces croissant selon la formule (voir [docs/DEMARRAGE.md](./docs/DEMARRAGE.md) pour la grille détaillée) :
+Publier jusqu'à 3 annonces est gratuit (**Offre départ**) ; au-delà, un abonnement Pro actif est requis, avec un plafond d'annonces croissant selon la formule (voir [docs/DEMARRAGE.md](./docs/DEMARRAGE.md) pour la grille détaillée) :
 
 | Formule | Prix / mois | Annonces | Avantages clés |
 | :--- | :--- | :--- | :--- |
-| **Pro Basic 1** | 5 000 FCFA | 2 | Réservations, paiement Mobile Money |
-| **Pro Basic 2** | 10 000 FCFA | 5 | + Gestion des disponibilités |
+| **Offre départ** | Gratuit | 3 | Réservations, paiement Mobile Money |
+| **Offre Pro** | 10 000 FCFA | 5 | + Gestion des disponibilités |
 | **Pro Argent** | 25 000 FCFA | 15 | + Chat intégré, tableau de bord, export CSV, gestion d'équipe agence |
 | **Pro Golden** | 45 000 FCFA | 30 | + Gestion multi-propriétaires, rapport de suivi automatisé hebdomadaire |
 
 Remises sur engagement long : -10 % à partir de 6 mois, -20 % à partir de 12 mois.
+
+Une annonce peut en plus être **mise en avant** temporairement, indépendamment de la formule d'abonnement :
+
+| Boost | Prix | Durée de mise en avant |
+| :--- | :--- | :--- |
+| **Booster** | 5 000 FCFA | 5 jours |
+| **Booster Pro** | 10 000 FCFA | 15 jours |
+
+---
+
+## ✅ Confiance & Modération
+
+- **Déclaration de bonne foi** obligatoire (case à cocher) avant toute publication d'annonce, avec notification e-mail de confirmation au propriétaire/à l'agence.
+- **Notes de satisfaction** (1 à 5 étoiles + commentaire) déposées par les voyageurs sur un séjour terminé, affichées publiquement sur la fiche du bien uniquement après **modération par l'administrateur** (`/admin/avis`).
+- Le propriétaire ou l'agence peut **modifier** ou **supprimer** ses annonces à tout moment (la suppression est bloquée tant que des réservations y sont rattachées, afin de préserver l'historique).
 
 ---
 
