@@ -153,6 +153,7 @@ export class PropertiesService {
   /** Initie l'achat d'une mise en avant payante (boost) pour une annonce. */
   async createBoost(id: string, dto: CreateBoostDto, user: any) {
     const property = await this.getOwnedProperty(id, user);
+    this.paymentsService.assertPaymentsAvailable();
     const { priceCfa, durationDays } = BOOST_PRICING[dto.tier];
 
     const boostRepo = this.dataSource.getRepository(PropertyBoost);

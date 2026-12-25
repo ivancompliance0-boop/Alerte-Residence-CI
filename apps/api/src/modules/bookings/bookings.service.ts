@@ -32,6 +32,8 @@ export class BookingsService {
       }
     }
 
+    this.paymentsService.assertPaymentsAvailable();
+
     const property = await propertyRepo.findOne({ where: { id: dto.propertyId } });
     if (!property) {
       throw new NotFoundException('Annonce introuvable.');

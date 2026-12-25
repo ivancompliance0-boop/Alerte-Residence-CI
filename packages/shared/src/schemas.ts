@@ -89,13 +89,18 @@ export const UpdateBookingStatusSchema = z.object({
 export type UpdateBookingStatusDto = z.infer<typeof UpdateBookingStatusSchema>;
 
 // Authentification
+// Le rôle admin n'est jamais attribuable par l'inscription publique (seed ou script uniquement).
+export const SELF_REGISTRABLE_ROLES = [UserRole.TRAVELER, UserRole.OWNER, UserRole.AGENCY_STAFF] as const;
+
 export const RegisterSchema = z
   .object({
     email: z.string().email('Adresse email invalide'),
     password: z.string().min(8, 'Le mot de passe doit comporter au moins 8 caractères'),
     fullName: z.string().min(2, 'Le nom complet est requis'),
     phone: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide (ex: 0701020304 ou +2250701020304)').optional(),
-    role: z.nativeEnum(UserRole).default(UserRole.TRAVELER),
+    role: z
+      .enum(SELF_REGISTRABLE_ROLES, { errorMap: () => ({ message: 'Rôle non autorisé à l\'inscription.' }) })
+      .default(UserRole.TRAVELER),
     commune: z.string().optional(),
     agencyName: z.string().optional(),
     agencyLicenseNumber: z.string().optional(),
@@ -103,6 +108,10 @@ export const RegisterSchema = z
   .refine((data) => data.role !== UserRole.AGENCY_STAFF || !!data.agencyLicenseNumber?.trim(), {
     message: 'Le numéro d\'agrément du Ministère de la Construction et de l\'Urbanisme est requis pour un compte agence.',
     path: ['agencyLicenseNumber'],
+  })
+  .refine((data) => data.role !== UserRole.AGENCY_STAFF || !!data.agencyName?.trim(), {
+    message: 'Le nom de l\'agence est requis pour un compte agence.',
+    path: ['agencyName'],
   });
 
 export type RegisterDto = z.infer<typeof RegisterSchema>;

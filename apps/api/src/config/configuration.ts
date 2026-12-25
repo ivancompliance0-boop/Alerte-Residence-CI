@@ -33,7 +33,7 @@ export default () => ({
   },
   payment: {
     driver: process.env.PAYMENT_DRIVER || 'mock',
-    allowMockPayments: process.env.ALLOW_MOCK_PAYMENTS === 'true',
+    allowMockPaymentsInProd: process.env.ALLOW_MOCK_PAYMENTS_IN_PROD === 'true',
     cinetpay: {
       apiKey: process.env.CINETPAY_API_KEY || '',
       siteId: process.env.CINETPAY_SITE_ID || '',

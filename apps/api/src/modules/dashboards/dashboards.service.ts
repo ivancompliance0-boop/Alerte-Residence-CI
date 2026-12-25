@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { Injectable, ForbiddenException } from '@nestjs/common';
+import { DataSource, SelectQueryBuilder } from 'typeorm';
 import { Booking, Property } from '../../database/entities';
 import { UserRole, BookingStatus, DashboardSummary } from '@alerte-residence/shared';
 
@@ -7,18 +7,35 @@ import { UserRole, BookingStatus, DashboardSummary } from '@alerte-residence/sha
 export class DashboardsService {
   constructor(private dataSource: DataSource) {}
 
+  /**
+   * Restreint les biens au périmètre du demandeur. Seul l'admin peut cibler une agence arbitraire ;
+   * un compte agence sans organisation n'a aucun périmètre légitime (sinon il verrait toute la plateforme).
+   */
+  private scopeToUser(query: SelectQueryBuilder<Property>, user: any, requestedOrgId?: string) {
+    if (user.role === UserRole.ADMIN) {
+      if (requestedOrgId) query.andWhere('p.organizationId = :orgId', { orgId: requestedOrgId });
+      return;
+    }
+    if (user.role === UserRole.AGENCY_STAFF) {
+      if (!user.organizationId) {
+        throw new ForbiddenException('Aucune agence n\'est associée à ce compte.');
+      }
+      query.andWhere('p.organizationId = :orgId', { orgId: user.organizationId });
+      return;
+    }
+    if (user.role === UserRole.OWNER) {
+      query.andWhere('p.ownerId = :ownerId', { ownerId: user.id });
+      return;
+    }
+    throw new ForbiddenException('Tableau de bord réservé aux propriétaires et agences.');
+  }
+
   async getSummary(user: any, filters: { commune?: string; organizationId?: string }): Promise<DashboardSummary> {
     const bookingRepo = this.dataSource.getRepository(Booking);
     const propertyRepo = this.dataSource.getRepository(Property);
 
     const propertyQuery = propertyRepo.createQueryBuilder('p');
-    if (user.role === UserRole.AGENCY_STAFF && user.organizationId) {
-      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: user.organizationId });
-    } else if (filters.organizationId) {
-      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: filters.organizationId });
-    } else if (user.role === UserRole.OWNER) {
-      propertyQuery.andWhere('p.ownerId = :ownerId', { ownerId: user.id });
-    }
+    this.scopeToUser(propertyQuery, user, filters.organizationId);
     if (filters.commune) {
       propertyQuery.andWhere('LOWER(p.commune) = LOWER(:commune)', { commune: filters.commune });
     }
@@ -110,11 +127,7 @@ export class DashboardsService {
     const propertyRepo = this.dataSource.getRepository(Property);
 
     const propertyQuery = propertyRepo.createQueryBuilder('p');
-    if (user.role === UserRole.AGENCY_STAFF && user.organizationId) {
-      propertyQuery.andWhere('p.organizationId = :orgId', { orgId: user.organizationId });
-    } else if (user.role === UserRole.OWNER) {
-      propertyQuery.andWhere('p.ownerId = :ownerId', { ownerId: user.id });
-    }
+    this.scopeToUser(propertyQuery, user);
     const properties = await propertyQuery.getMany();
     const propertyIds = properties.map((p) => p.id);
 

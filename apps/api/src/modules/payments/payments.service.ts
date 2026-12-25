@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Payment, Subscription, User, Organization, Booking, Notification, PropertyBoost } from '../../database/entities';
 import {
@@ -33,7 +33,27 @@ export class PaymentsService {
     this.gateway = driver === 'cinetpay' ? this.cinetpayGateway : this.mockGateway;
   }
 
+  /**
+   * La passerelle simulée valide tout paiement sans encaissement : en production elle n'est
+   * utilisable qu'avec un consentement explicite (démo), jamais par simple oubli de configuration.
+   */
+  private isMockGatewayBlocked(): boolean {
+    return (
+      this.gateway === this.mockGateway &&
+      process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_MOCK_PAYMENTS_IN_PROD !== 'true'
+    );
+  }
+
+  /** À appeler avant de créer toute entité en attente de paiement. */
+  assertPaymentsAvailable() {
+    if (this.isMockGatewayBlocked()) {
+      throw new ServiceUnavailableException('Le paiement en ligne n\'est pas encore disponible. Réessayez ultérieurement.');
+    }
+  }
+
   async createSubscriptionCheckout(dto: CreateSubscriptionDto, user: any) {
+    this.assertPaymentsAvailable();
     if (user.role === UserRole.AGENCY_STAFF && user.agencyRole === AgencyRole.STAFF) {
       throw new ForbiddenException('Seul le Manager de l\'agence peut gérer la facturation et l\'abonnement.');
     }
@@ -112,6 +132,7 @@ export class PaymentsService {
   }
 
   async createBookingCheckout(booking: Booking, paymentMethod: PaymentMethod, phoneNumber: string | undefined, user: any) {
+    this.assertPaymentsAvailable();
     const payRepo = this.dataSource.getRepository(Payment);
     const transactionRef = `ARCI_BK_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
 
@@ -156,6 +177,7 @@ export class PaymentsService {
   }
 
   async createBoostCheckout(boost: PropertyBoost, propertyTitle: string, paymentMethod: PaymentMethod, phoneNumber: string | undefined, user: any) {
+    this.assertPaymentsAvailable();
     const payRepo = this.dataSource.getRepository(Payment);
     const transactionRef = `ARCI_BST_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
 
@@ -204,6 +226,11 @@ export class PaymentsService {
     const userRepo = this.dataSource.getRepository(User);
     const orgRepo = this.dataSource.getRepository(Organization);
     const notifRepo = this.dataSource.getRepository(Notification);
+
+    if (this.isMockGatewayBlocked()) {
+      this.logger.warn('Webhook refusé : passerelle simulée interdite en production.');
+      return { status: 'rejected' };
+    }
 
     const verification = await this.gateway.verifyWebhook(headers, body);
     if (!verification.isValid) {
@@ -374,8 +401,8 @@ export class PaymentsService {
   }
 
   async simulateMockPayment(transactionReference: string, success: boolean) {
-    if (process.env.ALLOW_MOCK_PAYMENTS !== 'true' && process.env.PAYMENT_DRIVER !== 'mock') {
-      throw new BadRequestException('Le simulateur de paiement est désactivé en production.');
+    if (this.gateway !== this.mockGateway || this.isMockGatewayBlocked()) {
+      throw new ForbiddenException('Le simulateur de paiement est désactivé.');
     }
 
     return this.handleWebhook(

@@ -42,8 +42,9 @@ services:
         sync: false
       - key: PAYMENT_DRIVER
         value: mock
-      - key: ALLOW_MOCK_PAYMENTS
-        value: "true"
+      # Simulateur bloqué en production. Pour une démo sans encaissement, passer à "true".
+      - key: ALLOW_MOCK_PAYMENTS_IN_PROD
+        value: "false"
       - key: CINETPAY_API_KEY
         sync: false
       - key: CINETPAY_SITE_ID

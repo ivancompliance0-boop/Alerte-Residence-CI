@@ -24,24 +24,31 @@ export class AuthService {
       throw new ConflictException('Un compte existe déjà avec cette adresse email.');
     }
 
+    // L'inscription crée toujours une nouvelle agence dont l'inscrit devient Manager :
+    // rejoindre une agence existante passe exclusivement par l'invitation de son Manager.
     let organizationId: string | null = null;
-    let isNewAgencyManager = false;
-    if (dto.agencyName && dto.role === UserRole.AGENCY_STAFF) {
-      let org = await orgRepo.findOne({ where: { name: dto.agencyName } });
-      if (!org) {
-        org = await orgRepo.save(
-          orgRepo.create({
-            name: dto.agencyName,
-            sector: 'Agence Immobilière & Conciergerie',
-            type: 'agency',
-            commune: dto.commune || 'Cocody',
-            contactEmail: dto.email.toLowerCase().trim(),
-            contactPhone: dto.phone,
-            agencyLicenseNumber: dto.agencyLicenseNumber,
-          }),
+    if (dto.role === UserRole.AGENCY_STAFF) {
+      const agencyName = (dto.agencyName || '').trim();
+      const nameTaken = await orgRepo
+        .createQueryBuilder('o')
+        .where('LOWER(o.name) = LOWER(:name)', { name: agencyName })
+        .getExists();
+      if (nameTaken) {
+        throw new ConflictException(
+          'Une agence porte déjà ce nom. Pour rejoindre une agence existante, demandez à son Manager de vous ajouter à l\'équipe.',
         );
-        isNewAgencyManager = true;
       }
+      const org = await orgRepo.save(
+        orgRepo.create({
+          name: agencyName,
+          sector: 'Agence Immobilière & Conciergerie',
+          type: 'agency',
+          commune: dto.commune || 'Cocody',
+          contactEmail: dto.email.toLowerCase().trim(),
+          contactPhone: dto.phone,
+          agencyLicenseNumber: dto.agencyLicenseNumber,
+        }),
+      );
       organizationId = org.id;
     }
 
@@ -55,7 +62,7 @@ export class AuthService {
         role: dto.role || UserRole.TRAVELER,
         commune: dto.commune,
         organizationId,
-        agencyRole: dto.role === UserRole.AGENCY_STAFF ? (isNewAgencyManager ? AgencyRole.MANAGER : AgencyRole.STAFF) : null,
+        agencyRole: dto.role === UserRole.AGENCY_STAFF ? AgencyRole.MANAGER : null,
       }),
     );
 
@@ -175,13 +182,15 @@ export class AuthService {
       }),
     );
 
-    // En environnement de dev/test, nous journalisons le jeton pour faciliter les tests
-    console.log(`[AUTH] Password reset token for ${user.email}: ${resetTokenRaw}`);
+    // Le jeton donne accès au compte : jamais dans les logs ni la réponse en production.
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (!isProduction) {
+      console.log(`[AUTH] Password reset token for ${user.email}: ${resetTokenRaw}`);
+    }
 
     return {
       message: 'Si cette adresse existe, un lien de réinitialisation vous a été envoyé.',
-      // En dev seulement pour faciliter la recette
-      ...(process.env.NODE_ENV !== 'production' ? { devResetToken: resetTokenRaw } : {}),
+      ...(!isProduction ? { devResetToken: resetTokenRaw } : {}),
     };
   }
 
