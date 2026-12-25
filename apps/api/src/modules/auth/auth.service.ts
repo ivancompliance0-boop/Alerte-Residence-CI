@@ -83,7 +83,12 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto, userAgent?: string, ipAddress?: string) {
+  /**
+   * Espace public (voyageurs, propriétaires, agences) et back-office sont strictement séparés :
+   * un compte admin ne peut pas se connecter sur l'espace public et inversement, avec le même
+   * message qu'un mauvais mot de passe pour ne pas révéler l'existence du compte interne.
+   */
+  async login(dto: LoginDto, userAgent?: string, ipAddress?: string, space: 'public' | 'backoffice' = 'public') {
     const userRepo = this.dataSource.getRepository(User);
     const user = await userRepo.findOne({
       where: { email: dto.email.toLowerCase().trim() },
@@ -109,6 +114,11 @@ export class AuthService {
         user.failedLoginAttempts = 0;
       }
       await userRepo.save(user);
+      throw new UnauthorizedException('Identifiants incorrects.');
+    }
+
+    const isBackofficeAccount = user.role === UserRole.ADMIN;
+    if (isBackofficeAccount !== (space === 'backoffice')) {
       throw new UnauthorizedException('Identifiants incorrects.');
     }
 

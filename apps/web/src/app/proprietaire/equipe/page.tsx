@@ -148,7 +148,7 @@ function EquipeContent() {
 
 export default function EquipePage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.AGENCY_STAFF]}>
       <EquipeContent />
     </RequireAuth>
   );

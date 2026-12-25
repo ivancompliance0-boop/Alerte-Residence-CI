@@ -19,7 +19,7 @@ export function RequireAuth({ children, allowedRoles }: RequireAuthProps) {
     if (!isLoading) {
       if (!user) {
         router.push('/connexion');
-      } else if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role) && user.role !== UserRole.ADMIN) {
+      } else if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
         router.push('/');
       }
     }
@@ -40,7 +40,7 @@ export function RequireAuth({ children, allowedRoles }: RequireAuthProps) {
     return null;
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role) && user.role !== UserRole.ADMIN) {
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return null;
   }
 

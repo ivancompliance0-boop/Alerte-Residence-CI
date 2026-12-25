@@ -14,7 +14,9 @@
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
-    "seed": "ts-node src/database/seeds/seed.ts"
+    "seed": "ts-node src/database/seeds/seed.ts",
+    "admin:create": "ts-node src/database/seeds/create-admin.ts",
+    "admin:create:prod": "node dist/apps/api/src/database/seeds/create-admin.js"
   },
   "dependencies": {
     "@alerte-residence/shared": "workspace:*",

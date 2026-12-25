@@ -224,7 +224,7 @@ function ModifierAnnonceContent() {
 
 export default function ModifierAnnoncePage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF]}>
       <ModifierAnnonceContent />
     </RequireAuth>
   );

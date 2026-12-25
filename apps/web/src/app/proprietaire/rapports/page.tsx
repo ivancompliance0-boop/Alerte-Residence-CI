@@ -123,7 +123,7 @@ function RapportsContent() {
 
 export default function RapportsPage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF]}>
       <RapportsContent />
     </RequireAuth>
   );

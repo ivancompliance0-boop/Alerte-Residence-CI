@@ -306,7 +306,7 @@ function NouvelleAnnonceContent() {
 
 export default function NouvelleAnnoncePage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF]}>
       <NouvelleAnnonceContent />
     </RequireAuth>
   );

@@ -94,6 +94,45 @@ describe('AuthService.register — agences', () => {
   });
 });
 
+describe('AuthService.login — séparation espace public / back-office', () => {
+  const bcrypt = require('bcrypt');
+  const password = 'MotDePasse2026!';
+  const hash = bcrypt.hashSync(password, 4);
+
+  function buildLoginService(role: UserRole) {
+    const user = { id: 'u1', email: 'x@example.ci', role, passwordHash: hash, failedLoginAttempts: 0, lockedUntil: null };
+    const dataSource = {
+      getRepository: (entity: unknown) => {
+        if (entity === User) return { findOne: async () => user, save: async (u: any) => u };
+        if (entity === RefreshToken) return { create: (d: any) => d, save: async (d: any) => d };
+        throw new Error('Dépôt inattendu');
+      },
+    };
+    return new AuthService(dataSource as any, { sign: () => 'jwt' } as any, { log: vi.fn() } as any);
+  }
+
+  const creds = { email: 'x@example.ci', password };
+
+  it('refuse un compte interne sur l\'espace public avec le message d\'un mauvais mot de passe', async () => {
+    await expect(buildLoginService(UserRole.ADMIN).login(creds)).rejects.toThrow('Identifiants incorrects.');
+  });
+
+  it('accepte le compte interne uniquement sur le back-office', async () => {
+    const res = await buildLoginService(UserRole.ADMIN).login(creds, undefined, undefined, 'backoffice');
+    expect(res.accessToken).toBe('jwt');
+  });
+
+  it('refuse un voyageur ou une agence sur le back-office', async () => {
+    await expect(buildLoginService(UserRole.TRAVELER).login(creds, undefined, undefined, 'backoffice')).rejects.toThrow('Identifiants incorrects.');
+    await expect(buildLoginService(UserRole.AGENCY_STAFF).login(creds, undefined, undefined, 'backoffice')).rejects.toThrow('Identifiants incorrects.');
+  });
+
+  it('accepte un propriétaire sur l\'espace public', async () => {
+    const res = await buildLoginService(UserRole.OWNER).login(creds);
+    expect(res.accessToken).toBe('jwt');
+  });
+});
+
 describe('AuthService.forgotPassword — confidentialité du jeton', () => {
   const originalEnv = process.env.NODE_ENV;
 

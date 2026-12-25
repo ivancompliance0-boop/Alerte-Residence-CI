@@ -457,7 +457,7 @@ function AnnoncesContent() {
 
 export default function ProprietaireAnnoncesPage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF]}>
       <AnnoncesContent />
     </RequireAuth>
   );

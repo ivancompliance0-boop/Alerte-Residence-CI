@@ -35,6 +35,15 @@ export class AuthController {
   }
 
   @Public()
+  @Post('backoffice/login')
+  @HttpCode(HttpStatus.OK)
+  async backofficeLogin(@Body(new ZodValidationPipe(LoginSchema)) dto: LoginDto, @Req() req: Request) {
+    const ip = req.ip || req.socket.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+    return this.authService.login(dto, userAgent, ip, 'backoffice');
+  }
+
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Body('refreshToken') refreshToken: string, @Req() req: Request) {

@@ -14,7 +14,7 @@ const FAQS = [
   {
     question: 'En quoi consiste le compte propriétaire et Agence ?',
     answer:
-      'Les comptes Propriétaire et Agence permettent tous les deux de publier des annonces, recevoir et gérer des réservations, et encaisser les paiements par Mobile Money. Ils disposent exactement des mêmes fonctionnalités. La seule différence est administrative : la création d\'un compte Agence demande un numéro d\'agrément délivré par le Ministère de la Construction et de l\'Urbanisme, et une agence peut ajouter des membres d\'équipe (à partir de la formule Pro Argent) pour gérer les biens de plusieurs propriétaires tiers.',
+      'Les comptes Propriétaire et Agence permettent tous les deux de publier des annonces, recevoir et gérer des réservations, et encaisser les paiements par Mobile Money. Ils disposent exactement des mêmes fonctionnalités. La seule différence est réglementaire : la création d\'un compte Agence demande un numéro d\'agrément délivré par le Ministère de la Construction et de l\'Urbanisme, et une agence peut ajouter des membres d\'équipe (à partir de la formule Pro Argent) pour gérer les biens de plusieurs propriétaires tiers.',
   },
   {
     question: 'Comment obtenir un score de confiance ?',

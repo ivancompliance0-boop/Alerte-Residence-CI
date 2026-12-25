@@ -28,9 +28,8 @@ export class RolesGuard implements CanActivate {
 
     const hasRole = requiredRoles.includes(user.role);
     if (!hasRole) {
-      throw new ForbiddenException(
-        `Accès refusé. Cette action nécessite l'un des rôles suivants : ${requiredRoles.join(', ')}`,
-      );
+      // Message volontairement neutre : ne jamais révéler la liste des rôles (dont le rôle interne).
+      throw new ForbiddenException('Accès refusé.');
     }
 
     return true;

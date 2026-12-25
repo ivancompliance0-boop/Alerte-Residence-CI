@@ -7,6 +7,12 @@ import { UserRole, PropertyType, PropertyStatus, SubscriptionPlan, AgencyRole } 
 const PLACEHOLDER_PHOTO_URL = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200';
 
 async function runSeed() {
+  // Les comptes de démo partagent un mot de passe public : jamais en production.
+  // Le compte interne de production se crée avec `pnpm --filter @alerte-residence/api admin:create`.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed de démonstration interdit en production (NODE_ENV=production).');
+  }
+
   console.log('==> Starting Alerte Résidence CI database seed...');
   await AppDataSource.initialize();
 
@@ -41,7 +47,7 @@ async function runSeed() {
     {
       email: 'admin@alerte-residence.ci',
       passwordHash: defaultPasswordHash,
-      fullName: 'Amadou Koné (Administrateur)',
+      fullName: 'Amadou Koné',
       phone: '+2250701010101',
       role: UserRole.ADMIN,
       commune: 'Plateau',

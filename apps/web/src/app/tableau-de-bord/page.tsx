@@ -170,7 +170,7 @@ function StatCard({ icon: Icon, label, value, accent }: { icon: any; label: stri
 
 export default function TableauDeBordPage() {
   return (
-    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN]}>
+    <RequireAuth allowedRoles={[UserRole.OWNER, UserRole.AGENCY_STAFF]}>
       <TableauDeBordContent />
     </RequireAuth>
   );

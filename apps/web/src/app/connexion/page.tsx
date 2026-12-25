@@ -115,12 +115,12 @@ function ConnexionForm() {
           </button>
         </form>
 
-        {/* Demo Accounts Quick-Fill */}
+        {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === 'true') && (
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
           <span className="text-[11px] font-bold text-slate-500 block uppercase tracking-wider">
             {t.demoAccounts}
           </span>
-          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div className="grid grid-cols-3 gap-1.5 text-[11px]">
             <button
               type="button"
               onClick={() => setDemoAccount('voyageur@example.ci')}
@@ -142,15 +142,9 @@ function ConnexionForm() {
             >
               🏢 Agence
             </button>
-            <button
-              type="button"
-              onClick={() => setDemoAccount('admin@alerte-residence.ci')}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
-            >
-              ⚡ Administrateur
-            </button>
           </div>
         </div>
+        )}
 
         <div className="text-center pt-2 text-xs text-slate-500">
           {t.noAccount}{' '}
