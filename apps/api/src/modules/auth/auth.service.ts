@@ -7,6 +7,8 @@ import { User, RefreshToken, PasswordResetToken, Organization } from '../../data
 import { UserRole, AgencyRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto } from '@alerte-residence/shared';
 import { AuditService } from '../audit/audit.service';
 
+export const ACCOUNT_SUSPENDED_MESSAGE = 'Ce compte est suspendu. Contactez-nous via la page « Nous contacter ».';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -122,6 +124,10 @@ export class AuthService {
       throw new UnauthorizedException('Identifiants incorrects.');
     }
 
+    if (user.suspendedAt) {
+      throw new UnauthorizedException(ACCOUNT_SUSPENDED_MESSAGE);
+    }
+
     // Réinitialiser les échecs
     user.failedLoginAttempts = 0;
     user.lockedUntil = null;
@@ -163,6 +169,9 @@ export class AuthService {
     await tokenRepo.save(savedToken);
 
     const user = savedToken.user;
+    if (user.suspendedAt) {
+      throw new UnauthorizedException(ACCOUNT_SUSPENDED_MESSAGE);
+    }
     const newTokens = await this.generateTokens(user, ipAddress, userAgent);
 
     return {

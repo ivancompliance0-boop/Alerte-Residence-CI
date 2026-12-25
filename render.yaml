@@ -55,6 +55,9 @@ services:
         sync: false
       - key: WEB_ORIGIN
         sync: false
+      # URL de l'application back-office (projet Vercel séparé), pour CORS.
+      - key: BACKOFFICE_ORIGIN
+        sync: false
       - key: PAYMENT_RETURN_URL
         sync: false
       - key: PAYMENT_NOTIFY_URL

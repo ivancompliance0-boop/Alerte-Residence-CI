@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { DataSource } from 'typeorm';
 import { User } from '../../database/entities';
 import { getRequiredSecret } from '../../config/secrets';
+import { ACCOUNT_SUSPENDED_MESSAGE } from './auth.service';
 
 export interface JwtPayload {
   sub: string;
@@ -36,6 +37,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       throw new UnauthorizedException('Compte temporairement verrouillé.');
+    }
+
+    if (user.suspendedAt) {
+      throw new UnauthorizedException(ACCOUNT_SUSPENDED_MESSAGE);
     }
 
     const { passwordHash, ...sanitized } = user;

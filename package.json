@@ -5,10 +5,11 @@
   "description": "Plateforme Marketplace & SaaS de réservation et gestion de résidences meublées en Côte d'Ivoire",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "build": "pnpm --filter @alerte-residence/shared build && pnpm --filter @alerte-residence/api build && pnpm --filter @alerte-residence/web build",
+    "build": "pnpm --filter @alerte-residence/shared build && pnpm --filter @alerte-residence/api build && pnpm --filter @alerte-residence/web build && pnpm --filter @alerte-residence/admin build",
     "dev": "pnpm --parallel dev",
     "dev:api": "pnpm --filter @alerte-residence/api dev",
     "dev:web": "pnpm --filter @alerte-residence/web dev",
+    "dev:admin": "pnpm --filter @alerte-residence/admin dev",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",

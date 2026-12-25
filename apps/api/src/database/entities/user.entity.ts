@@ -62,6 +62,10 @@ export class User {
   @Column({ type: 'timestamptz', nullable: true })
   lockedUntil?: Date | null;
 
+  /** Suspension décidée par le back-office : bloque connexion, renouvellement et requêtes. */
+  @Column({ type: 'timestamptz', nullable: true })
+  suspendedAt?: Date | null;
+
   @OneToMany(() => Property, (property) => property.owner)
   properties!: Property[];
 

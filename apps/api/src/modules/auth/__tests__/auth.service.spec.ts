@@ -99,8 +99,8 @@ describe('AuthService.login — séparation espace public / back-office', () => 
   const password = 'MotDePasse2026!';
   const hash = bcrypt.hashSync(password, 4);
 
-  function buildLoginService(role: UserRole) {
-    const user = { id: 'u1', email: 'x@example.ci', role, passwordHash: hash, failedLoginAttempts: 0, lockedUntil: null };
+  function buildLoginService(role: UserRole, suspendedAt: Date | null = null) {
+    const user = { id: 'u1', email: 'x@example.ci', role, passwordHash: hash, failedLoginAttempts: 0, lockedUntil: null, suspendedAt };
     const dataSource = {
       getRepository: (entity: unknown) => {
         if (entity === User) return { findOne: async () => user, save: async (u: any) => u };
@@ -130,6 +130,10 @@ describe('AuthService.login — séparation espace public / back-office', () => 
   it('accepte un propriétaire sur l\'espace public', async () => {
     const res = await buildLoginService(UserRole.OWNER).login(creds);
     expect(res.accessToken).toBe('jwt');
+  });
+
+  it('refuse un compte suspendu même avec le bon mot de passe', async () => {
+    await expect(buildLoginService(UserRole.OWNER, new Date()).login(creds)).rejects.toThrow('suspendu');
   });
 });
 

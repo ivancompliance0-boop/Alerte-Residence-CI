@@ -33,6 +33,15 @@ Utilisateur ──HTTPS──> Vercel (apps/web, Next.js PWA)
    - `DATABASE_SSL` = `true`
    - `STORAGE_DRIVER` = `s3` (clés S3 Supabase Storage)
    - `PAYMENT_DRIVER` = `cinetpay` ou `mock`
+   - `ALLOW_MOCK_PAYMENTS_IN_PROD` = `false` (mettre `true` uniquement pour une démo : aucun encaissement réel)
+   - `BACKOFFICE_ORIGIN` = URL de l'application d'administration (voir §4), pour CORS
+3. **Ne jamais lancer le seed de démonstration en production** (il refuse de s'exécuter avec `NODE_ENV=production`).
+   Créer le compte d'administration depuis le *Shell* Render :
+   ```sh
+   cd /app/apps/api
+   BACKOFFICE_EMAIL=... BACKOFFICE_PASSWORD='12 caractères minimum' node dist/apps/api/src/database/seeds/create-admin.js
+   ```
+   La même commande réinitialise le mot de passe si le compte existe déjà.
 
 ---
 
@@ -43,3 +52,17 @@ Utilisateur ──HTTPS──> Vercel (apps/web, Next.js PWA)
 3. Définir les variables :
    - `NEXT_PUBLIC_API_BASE_URL` = URL Render de l'API
    - `NEXT_PUBLIC_APP_NAME` = `Alerte Résidence CI`
+   - `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` = `true` seulement pour une démo (boutons de comptes de démonstration sur la page de connexion)
+
+---
+
+## 4. Application d'administration (projet Vercel séparé)
+
+L'administration est une application distincte (`apps/admin`), jamais liée depuis le site public.
+
+1. Créer un **second** projet Vercel sur le même dépôt, Root Directory : `apps/admin`.
+2. Variable : `NEXT_PUBLIC_API_BASE_URL` = URL Render de l'API.
+3. Activer *Settings → Deployment Protection → Password Protection* (ou Vercel Authentication) : second verrou avant même la page de connexion.
+4. Reporter l'URL obtenue dans `BACKOFFICE_ORIGIN` côté Render.
+
+L'application envoie `X-Robots-Tag: noindex`, un `robots.txt` qui interdit tout, et n'accepte que les comptes internes (`/auth/backoffice/login`) ; le site public les refuse.

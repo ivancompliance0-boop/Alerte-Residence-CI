@@ -31,6 +31,7 @@ import { ChatModule } from './modules/chat/chat.module';
 import { TrackingReportsModule } from './modules/tracking-reports/tracking-reports.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { RatingsModule } from './modules/ratings/ratings.module';
+import { BackofficeModule } from './modules/backoffice/backoffice.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { RatingsModule } from './modules/ratings/ratings.module';
     TrackingReportsModule,
     ContactModule,
     RatingsModule,
+    BackofficeModule,
   ],
   providers: [
     {

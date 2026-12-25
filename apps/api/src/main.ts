@@ -26,6 +26,8 @@ async function bootstrap() {
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'https://alerte-residence-ci.vercel.app',
+    'http://localhost:3002',
+    ...(process.env.BACKOFFICE_ORIGIN ? [process.env.BACKOFFICE_ORIGIN] : []),
   ];
 
   app.enableCors({
