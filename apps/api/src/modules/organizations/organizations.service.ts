@@ -6,6 +6,9 @@ import { Organization, User } from '../../database/entities';
 import { AgencyRole, CreateAgencyMemberDto, AGENCY_TEAM_MIN_PLAN } from '@alerte-residence/shared';
 import { PlanService } from '../../common/services/plan.service';
 
+/** Seuls champs d'une agence exposés sans authentification. */
+export const PUBLIC_ORGANIZATION_FIELDS = ['id', 'name', 'sector', 'type', 'commune', 'contactEmail'] as const;
+
 @Injectable()
 export class OrganizationsService {
   constructor(
@@ -16,13 +19,15 @@ export class OrganizationsService {
   async findAll() {
     return this.dataSource.getRepository(Organization).find({
       order: { name: 'ASC' },
-      select: ['id', 'name', 'sector', 'type', 'commune', 'contactEmail'],
+      select: [...PUBLIC_ORGANIZATION_FIELDS],
     });
   }
 
+  /** Fiche publique : jamais le téléphone, le n° d'agrément ni la formule d'abonnement. */
   async findById(id: string) {
     return this.dataSource.getRepository(Organization).findOne({
       where: { id },
+      select: [...PUBLIC_ORGANIZATION_FIELDS],
     });
   }
 

@@ -64,7 +64,7 @@ export function BookingChat({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors text-xs font-bold text-slate-700"
+        className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors text-xs font-semibold text-slate-700"
       >
         <span className="flex items-center gap-1.5">
           <MessageCircle className="w-3.5 h-3.5 text-brand-600" />
@@ -89,7 +89,7 @@ export function BookingChat({ bookingId }: { bookingId: string }) {
                       isMine ? 'self-end bg-brand-600 text-white' : 'self-start bg-slate-100 text-slate-800',
                     )}
                   >
-                    {!isMine && <p className="text-[10px] font-bold opacity-70 mb-0.5">{m.senderName}</p>}
+                    {!isMine && <p className="text-[10px] font-semibold opacity-70 mb-0.5">{m.senderName}</p>}
                     <p>{m.body}</p>
                   </div>
                 );

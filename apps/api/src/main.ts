@@ -14,8 +14,7 @@ async function bootstrap() {
 
   const dbUrl = process.env.DATABASE_URL || '';
   if (dbUrl) {
-    const maskedUrl = dbUrl.replace(/:([^:@]+)@/, ':****@');
-    logger.log(`📦 Database configured: ${maskedUrl}`);
+    logger.log('Database URL configured.');
   } else {
     logger.warn('⚠️ No DATABASE_URL provided, falling back to local postgres default');
   }

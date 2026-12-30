@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { Property, PropertyPhoto, Booking, PropertyBoost } from '../../database/entities';
 import {
   CreatePropertyDto,
@@ -14,6 +14,7 @@ import {
   FREE_LISTING_LIMIT,
   BoostStatus,
   BOOST_PRICING,
+  communesOfCity,
 } from '@alerte-residence/shared';
 import { StorageService } from '../storage/storage.service';
 import { PlanService } from '../../common/services/plan.service';
@@ -108,6 +109,12 @@ export class PropertiesService {
   async publish(id: string, user: any, dto: PublishPropertyDto) {
     const propertyRepo = this.dataSource.getRepository(Property);
     const property = await this.getOwnedProperty(id, user);
+
+    if (property.moderatedAt) {
+      throw new ForbiddenException(
+        "Cette annonce a été retirée par l'équipe Alerte Résidence. Contactez-nous pour la faire rétablir.",
+      );
+    }
 
     if (!property.photos || property.photos.length === 0) {
       throw new BadRequestException('Ajoutez au moins une photo avant de publier votre annonce.');
@@ -218,6 +225,10 @@ export class PropertiesService {
 
     if (filters.commune) {
       query.andWhere('LOWER(p.commune) = LOWER(:commune)', { commune: filters.commune });
+    } else if (filters.city) {
+      // Une ville couvre plusieurs communes (Abidjan) ou une seule (Bouaké, San-Pédro…)
+      const communes = communesOfCity(filters.city).map((name) => name.toLowerCase());
+      query.andWhere('LOWER(p.commune) IN (:...communes)', { communes });
     }
 
     if (filters.type) {
@@ -247,13 +258,14 @@ export class PropertiesService {
       }
     }
 
-    // Exclusion des biens indisponibles sur la période demandée
+    // Exclusion des biens indisponibles sur la période demandée. Seule une réservation acceptée par
+    // l'hôte occupe les dates : une simple demande en attente ne bloque pas le calendrier.
     if (filters.checkIn && filters.checkOut) {
       query.andWhere(
         `NOT EXISTS (
           SELECT 1 FROM bookings b
           WHERE b."propertyId" = p.id
-          AND b.status IN ('pending_payment', 'confirmed')
+          AND b.status = 'confirmed'
           AND b."checkInDate" < :checkOut
           AND b."checkOutDate" > :checkIn
         )`,
@@ -306,21 +318,47 @@ export class PropertiesService {
   }
 
   /**
-   * Vérifie le chevauchement de dates sur un bien pour une plage donnée (utilisé par la recherche et la réservation)
+   * Fiche consultée depuis le site : une annonce retirée par l'équipe n'existe plus pour le public.
+   * Seuls son hôte, son agence et l'équipe la voient encore (pour la corriger ou la rétablir).
    */
-  async hasOverlappingBooking(propertyId: string, checkInDate: string, checkOutDate: string): Promise<boolean> {
-    const bookingRepo = this.dataSource.getRepository(Booking);
-    const overlap = await bookingRepo
+  async findVisibleById(id: string, viewer?: { id: string; role: UserRole; organizationId?: string | null } | null) {
+    const property = await this.dataSource.getRepository(Property).findOne({ where: { id } });
+    if (property?.moderatedAt) {
+      const isOwner = !!viewer && property.ownerId === viewer.id;
+      const isSameAgency =
+        !!viewer && viewer.role === UserRole.AGENCY_STAFF && !!viewer.organizationId && property.organizationId === viewer.organizationId;
+      const isAdmin = viewer?.role === UserRole.ADMIN;
+      if (!isOwner && !isSameAgency && !isAdmin) {
+        throw new NotFoundException('Annonce introuvable.');
+      }
+    }
+    return this.findById(id);
+  }
+
+  /**
+   * Les dates sont-elles déjà attribuées à une réservation confirmée de ce bien ?
+   * Une demande en attente n'occupe pas les dates : seule l'acceptation par l'hôte les attribue.
+   */
+  async hasOverlappingBooking(
+    propertyId: string,
+    checkInDate: string,
+    checkOutDate: string,
+    excludeBookingId?: string,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    const bookingRepo = (manager ?? this.dataSource).getRepository(Booking);
+    const query = bookingRepo
       .createQueryBuilder('b')
       .where('b.propertyId = :propertyId', { propertyId })
-      .andWhere('b.status IN (:...activeStatuses)', {
-        activeStatuses: [BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED],
-      })
+      .andWhere('b.status = :confirmed', { confirmed: BookingStatus.CONFIRMED })
       .andWhere('b.checkInDate < :checkOutDate', { checkOutDate })
-      .andWhere('b.checkOutDate > :checkInDate', { checkInDate })
-      .getOne();
+      .andWhere('b.checkOutDate > :checkInDate', { checkInDate });
 
-    return !!overlap;
+    if (excludeBookingId) {
+      query.andWhere('b.id != :excludeBookingId', { excludeBookingId });
+    }
+
+    return !!(await query.getOne());
   }
 
   private async getOwnedProperty(id: string, user: any): Promise<Property> {
@@ -371,6 +409,8 @@ export class PropertiesService {
       description: property.description,
       type: property.type,
       status: property.status,
+      moderatedAt: property.moderatedAt ? property.moderatedAt.toISOString() : null,
+      moderationReason: property.moderatedAt ? property.moderationReason ?? null : null,
       location: {
         latitude: lat,
         longitude: lng,

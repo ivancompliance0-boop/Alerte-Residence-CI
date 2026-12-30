@@ -27,7 +27,7 @@ Alerte Résidence CI/
 - **Sécurité & Authentification** : JWT Access + Refresh token haché à rotation en BDD, verrouillage de compte après 5 tentatives échouées, Throttler / Rate-limiting, réinitialisation de mot de passe sécurisée par jeton signé à usage unique.
 - **Stockage des Photos d'Annonces** : Interface `StorageProvider` (S3/MinIO compatible Supabase Storage avec URLs signées + fallback disque local pour le dev).
 - **Passerelle de Paiement** : Interface `PaymentGateway` supportant **CinetPay** (Wave, Orange Money, MTN MoMo, Moov Money, Visa/Mastercard) et `MockGateway` avec simulateur interactif — réutilisée pour les paiements de réservation (séjour) et d'abonnement SaaS propriétaire.
-- **Moteur de Réservation** : Détection de chevauchement de dates par bien (sous-requête sur les statuts `pending_payment`/`confirmed`), calcul du prix à la réservation (nuitées × tarif + frais de ménage figés au moment de la réservation), et machine à états `pending_payment → confirmed/cancelled → completed`.
+- **Moteur de Réservation (mise en relation)** : une réservation est une demande du voyageur (`pending`) que l'hôte accepte (`confirmed`) ou refuse (`rejected`), puis termine (`completed`) ; le voyageur peut l'annuler (`cancelled`). Aucun paiement de séjour en ligne : dès la demande, voyageur et hôte reçoivent les coordonnées l'un de l'autre et règlent le séjour entre eux. Seules les réservations `confirmed` occupent le calendrier (détection de chevauchement par bien) ; accepter une demande refuse les autres demandes en attente sur la même période. Le montant (nuitées × tarif + frais de ménage) est calculé et figé à la demande, à titre indicatif.
 
 ---
 

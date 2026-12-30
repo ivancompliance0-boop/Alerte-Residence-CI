@@ -20,7 +20,7 @@ export function BookingStatusBadge({ status, className }: BookingStatusBadgeProp
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border transition-colors',
+        'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border transition-colors',
         theme.bg,
         theme.text,
         theme.border,

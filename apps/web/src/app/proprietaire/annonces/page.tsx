@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Building2,
+  Lock,
+  Phone,
   PlusCircle,
   MapPin,
   Loader2,
@@ -22,10 +24,16 @@ import {
 import { RequireAuth } from '../../../components/RequireAuth';
 import { BookingStatusBadge } from '../../../components/BookingStatusBadge';
 import { BookingChat } from '../../../components/BookingChat';
+import { ContactCard } from '../../../components/ContactCard';
+import { PhotoCarousel } from '../../../components/PhotoCarousel';
 import { PublishDeclarationModal } from '../../../components/PublishDeclarationModal';
 import { useAuth } from '../../../lib/auth/context';
 import { apiRequest } from '../../../lib/auth/api';
 import { formatCfa, formatDateOnlyFr } from '../../../lib/utils';
+import { isValidIvorianNumber, normalizePhone } from '../../../lib/payments';
+import { Sheet } from '../../../components/Sheet';
+import { Field, FormError } from '../../../components/FormFields';
+import { PaymentMethodPicker } from '../../../components/PaymentMethodPicker';
 import {
   UserRole,
   BookingStatus,
@@ -34,12 +42,7 @@ import {
   PaymentMethod,
 } from '@alerte-residence/shared';
 
-const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
-  { id: PaymentMethod.WAVE, label: 'Wave' },
-  { id: PaymentMethod.ORANGE_MONEY, label: 'Orange Money' },
-  { id: PaymentMethod.MTN_MOMO, label: 'MTN MoMo' },
-  { id: PaymentMethod.MOOV_MONEY, label: 'Moov Money' },
-];
+const BOOST_METHODS = [PaymentMethod.WAVE, PaymentMethod.ORANGE_MONEY, PaymentMethod.MTN_MOMO, PaymentMethod.MOOV_MONEY];
 
 function AnnoncesContent() {
   const { user } = useAuth();
@@ -130,8 +133,8 @@ function AnnoncesContent() {
 
   const confirmBoost = async () => {
     if (!boostTarget) return;
-    if (!boostPhone) {
-      setBoostError('Veuillez renseigner le numéro Mobile Money pour le prélèvement.');
+    if (!isValidIvorianNumber(boostPhone)) {
+      setBoostError('Indiquez le numéro Mobile Money à 10 chiffres (ex. 0701020304).');
       return;
     }
     setIsBoosting(true);
@@ -143,7 +146,7 @@ function AnnoncesContent() {
           propertyId: boostTarget.id,
           tier: boostTier,
           paymentMethod: boostPaymentMethod,
-          phoneNumber: boostPhone,
+          phoneNumber: normalizePhone(boostPhone),
         }),
       });
       if (res.paymentUrl && typeof window !== 'undefined') {
@@ -180,23 +183,20 @@ function AnnoncesContent() {
 
   return (
     <div className="space-y-8">
-      <div className="glass-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-200/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-            <Building2 className="w-5 h-5" />
-          </div>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Mes annonces</h1>
-            <p className="text-xs text-slate-500">Gérez vos biens et vos réservations reçues</p>
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Mes annonces</h1>
+            <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">Gérez vos biens et vos réservations reçues</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Link href="/proprietaire/rapports" className="btn-secondary">
+          <Link href="/proprietaire/rapports" className="btn-secondary hidden lg:inline-flex">
             <BarChart3 className="w-4 h-4" />
             Rapports de suivi
           </Link>
           {user?.role === UserRole.AGENCY_STAFF && (
-            <Link href="/proprietaire/equipe" className="btn-secondary">
+            <Link href="/proprietaire/equipe" className="btn-secondary hidden lg:inline-flex">
               <Users className="w-4 h-4" />
               Équipe
             </Link>
@@ -209,87 +209,94 @@ function AnnoncesContent() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">Vos biens ({properties.length})</h2>
+        <h2 className="text-xl sm:text-2xl text-slate-900 dark:text-white">Vos biens ({properties.length})</h2>
         {properties.length === 0 ? (
           <div className="glass-card p-8 text-center text-sm text-slate-500">
             Vous n&apos;avez pas encore publié d&apos;annonce.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {properties.map((p) => (
-              <div key={p.id} className="glass-card overflow-hidden">
-                <div className="h-32 bg-slate-200 dark:bg-slate-800 relative">
-                  {p.photos?.[0]?.url ? (
-                    <img src={p.photos[0].url} alt={p.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-400">
-                      <BedDouble className="w-6 h-6" />
-                    </div>
-                  )}
+              <div key={p.id} className="flex flex-col rounded-3xl bg-white border border-slate-200/70 overflow-hidden shadow-card">
+                <div className="relative">
+                  <PhotoCarousel photos={p.photos || []} alt={p.title} className="aspect-[16/10]" />
+                  <span
+                    className={`absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/95 shadow-sm ${
+                      p.status === 'published' ? 'text-brand-800' : 'text-slate-600'
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${p.status === 'published' ? 'bg-brand-500' : 'bg-slate-400'}`} aria-hidden />
+                    {p.moderatedAt ? "Retirée par l'équipe" : p.status === 'published' ? 'Publiée' : p.status === 'draft' ? 'Brouillon' : 'Suspendue'}
+                  </span>
                   {p.isBoosted && (
-                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ivory-500 text-slate-900">
-                      <Star className="w-3 h-3" /> En vedette
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/95 text-slate-900 shadow-sm">
+                      <Star className="w-3 h-3 fill-ivory-500 text-ivory-500" aria-hidden /> En vedette
                     </span>
                   )}
                 </div>
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                    <MapPin className="w-3 h-3" /> {p.commune}
-                  </div>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.title}</h3>
-                  <p className="text-xs font-black text-brand-600 dark:text-brand-400">{formatCfa(p.pricePerNightCfa)} / nuit</p>
-                  <span
-                    className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      p.status === 'published'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                    }`}
-                  >
-                    {p.status === 'published' ? 'Publiée' : p.status === 'draft' ? 'Brouillon' : 'Suspendue'}
-                  </span>
-
-                  <button
-                    type="button"
-                    disabled={busyPropertyId === p.id}
-                    onClick={() => togglePublish(p)}
-                    className="btn-secondary w-full text-xs mt-2"
-                  >
-                    {p.status === 'published' ? (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5" /> Dépublier
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3.5 h-3.5" /> Publier
-                      </>
+                <div className="p-4 sm:p-5 flex flex-col gap-3 flex-1">
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1 text-xs text-slate-500">
+                      <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden /> {p.commune}
+                    </p>
+                    <h3 className="font-medium text-[15px] leading-snug text-slate-900 dark:text-white line-clamp-2">{p.title}</h3>
+                    <p className="text-sm text-slate-900">
+                      <span className="font-semibold tabular-nums">{formatCfa(p.pricePerNightCfa)}</span>{' '}
+                      <span className="text-xs text-slate-500">par nuit</span>
+                    </p>
+                    {p.moderatedAt && (
+                      <p className="!mt-2.5 px-3 py-2 rounded-xl bg-coast-50 text-[13px] text-coast-800">
+                        {p.moderationReason || "Annonce retirée par l'équipe."}
+                        <Link href="/nous-contacter" className="block mt-0.5 underline underline-offset-2">
+                          Nous contacter
+                        </Link>
+                      </p>
                     )}
-                  </button>
+                  </div>
 
-                  {p.status === 'published' && (
-                    <button
-                      type="button"
-                      onClick={() => openBoost(p)}
-                      className="btn-secondary w-full text-xs bg-ivory-50 dark:bg-ivory-950/30 text-ivory-800 dark:text-ivory-300 border-ivory-300"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Mettre en avant
-                    </button>
-                  )}
-
-                  <div className="flex gap-1.5">
-                    <Link
-                      href={`/proprietaire/annonces/${p.id}/modifier`}
-                      className="btn-secondary flex-1 text-xs"
-                    >
-                      <Pencil className="w-3.5 h-3.5" /> Modifier
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={busyPropertyId === p.id}
-                      onClick={() => deleteProperty(p)}
-                      className="btn-secondary flex-1 text-xs text-coast-600"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Supprimer
-                    </button>
+                  <div className="mt-auto space-y-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link href={`/proprietaire/annonces/${p.id}/modifier`} className="btn-secondary !px-3 text-[13px]">
+                        <Pencil className="w-3.5 h-3.5" aria-hidden /> Modifier
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={busyPropertyId === p.id || !!p.moderatedAt}
+                        onClick={() => togglePublish(p)}
+                        className={p.status === 'published' ? 'btn-secondary !px-3 text-[13px]' : 'btn-primary !px-3 text-[13px]'}
+                      >
+                        {p.status === 'published' ? (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5" aria-hidden /> Dépublier
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3.5 h-3.5" aria-hidden /> Publier
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="flex gap-2">
+                      {p.status === 'published' && (
+                        <button
+                          type="button"
+                          onClick={() => openBoost(p)}
+                          className="btn-secondary flex-1 !px-3 text-[13px] !bg-ivory-50 !border-ivory-300 !text-ivory-900 hover:!bg-ivory-100"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden /> Mettre en avant
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyPropertyId === p.id}
+                        onClick={() => deleteProperty(p)}
+                        className={`btn-secondary !px-3 text-[13px] !text-coast-600 ${p.status === 'published' ? '' : 'flex-1'}`}
+                        aria-label={`Supprimer l'annonce ${p.title}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden />
+                        {p.status !== 'published' && 'Supprimer'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -299,9 +306,14 @@ function AnnoncesContent() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">Réservations reçues ({bookings.length})</h2>
+        <div>
+          <h2 className="text-xl sm:text-2xl text-slate-900 dark:text-white">Demandes et réservations reçues ({bookings.length})</h2>
+          <p className="text-[11px] text-slate-500">
+            Acceptez ou refusez chaque demande, puis contactez le voyageur : le séjour se règle directement entre vous.
+          </p>
+        </div>
         {bookings.length === 0 ? (
-          <div className="glass-card p-8 text-center text-sm text-slate-500">Aucune réservation pour le moment.</div>
+          <div className="glass-card p-8 text-center text-sm text-slate-500">Aucune demande pour le moment.</div>
         ) : (
           <div className="space-y-3">
             {bookings.map((b) => (
@@ -309,7 +321,7 @@ function AnnoncesContent() {
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                   <div className="flex-1 space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title}</h3>
+                      <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{b.property?.title}</h3>
                       <BookingStatusBadge status={b.status} />
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -317,7 +329,29 @@ function AnnoncesContent() {
                     </p>
                   </div>
                   <div className="text-right space-y-2">
-                    <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                    <p className="font-semibold text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                    {b.status === BookingStatus.PENDING && (
+                      <div className="flex gap-1.5 justify-end">
+                        <button
+                          type="button"
+                          disabled={busyBookingId === b.id}
+                          onClick={() => respondToBooking(b.id, BookingStatus.CONFIRMED)}
+                          className="btn-primary text-[11px] py-1.5 px-2.5"
+                          title="Accepter la demande de réservation"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Accepter
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyBookingId === b.id}
+                          onClick={() => respondToBooking(b.id, BookingStatus.REJECTED)}
+                          className="btn-secondary text-[11px] py-1.5 px-2.5 text-coast-600"
+                          title="Refuser la demande de réservation"
+                        >
+                          <X className="w-3.5 h-3.5" /> Refuser
+                        </button>
+                      </div>
+                    )}
                     {b.status === BookingStatus.CONFIRMED && (
                       <div className="flex gap-1.5 justify-end">
                         <button
@@ -343,6 +377,8 @@ function AnnoncesContent() {
                   </div>
                 </div>
 
+                <ContactCard title="Contacter le voyageur" contact={b.guest} />
+
                 <BookingChat bookingId={b.id} />
               </div>
             ))}
@@ -357,100 +393,54 @@ function AnnoncesContent() {
         onConfirm={confirmPublish}
       />
 
-      {boostTarget && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="glass-panel max-w-md w-full p-6 space-y-5 relative">
-            <button
-              type="button"
-              onClick={() => setBoostTarget(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <Sheet
+        open={Boolean(boostTarget)}
+        onClose={() => !isBoosting && setBoostTarget(null)}
+        title="Mettre en avant"
+        subtitle={boostTarget?.title}
+        footer={
+          <button type="button" onClick={confirmBoost} disabled={isBoosting} className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+            {isBoosting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Lock className="w-4 h-4" aria-hidden />}
+            {isBoosting ? 'Ouverture du guichet…' : `Payer ${formatCfa(BOOST_PRICING[boostTier].priceCfa)}`}
+          </button>
+        }
+      >
+        <div className="space-y-5">
+          <FormError>{boostError}</FormError>
 
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-ivory-50 dark:bg-ivory-950/60 text-ivory-600 dark:text-ivory-400 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Mettre en avant</h2>
-                <p className="text-[11px] text-slate-500">{boostTarget.title}</p>
-              </div>
-            </div>
-
-            {boostError && (
-              <div className="p-2.5 rounded-lg bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 text-xs">
-                {boostError}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              {(Object.values(BoostTier) as BoostTier[]).map((tier) => {
-                const pricing = BOOST_PRICING[tier];
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => setBoostTier(tier)}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left transition-colors ${
-                      boostTier === tier
-                        ? 'border-ivory-500 bg-ivory-50 dark:bg-ivory-950/30'
-                        : 'border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{pricing.label}</p>
-                      <p className="text-[11px] text-slate-500">En tête d&apos;affiche pendant {pricing.durationDays} jours</p>
-                    </div>
-                    <p className="text-sm font-black text-ivory-700 dark:text-ivory-400">{formatCfa(pricing.priceCfa)}</p>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div>
-              <label className="label-text">Moyen de paiement</label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {PAYMENT_METHODS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setBoostPaymentMethod(m.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                      boostPaymentMethod === m.id
-                        ? 'bg-brand-50 border-brand-500 text-brand-800 dark:bg-brand-950 dark:text-brand-300'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="label-text">Numéro Mobile Money</label>
-              <input
-                type="tel"
-                value={boostPhone}
-                onChange={(e) => setBoostPhone(e.target.value)}
-                className="input-field"
-                placeholder="Ex: 0700000000"
-              />
-            </div>
-
-            <div className="flex gap-2 pt-1">
-              <button type="button" onClick={() => setBoostTarget(null)} className="btn-secondary flex-1">
-                Annuler
-              </button>
-              <button type="button" onClick={confirmBoost} disabled={isBoosting} className="btn-accent flex-1">
-                {isBoosting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                {isBoosting ? 'Redirection...' : 'Payer et booster'}
-              </button>
-            </div>
+          <div className="space-y-2" role="radiogroup" aria-label="Durée de mise en avant">
+            {(Object.values(BoostTier) as BoostTier[]).map((tier) => {
+              const pricing = BOOST_PRICING[tier];
+              const active = boostTier === tier;
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setBoostTier(tier)}
+                  className={`w-full flex items-center justify-between gap-4 px-4 py-3.5 rounded-2xl border text-left transition-colors ${
+                    active ? 'border-brand-600 bg-brand-50/70' : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div>
+                    <p className="text-[15px] font-medium text-slate-900">{pricing.label}</p>
+                    <p className="text-xs text-slate-500">En tête pendant {pricing.durationDays} jours</p>
+                  </div>
+                  <p className="text-[15px] font-medium text-slate-900 tabular-nums">{formatCfa(pricing.priceCfa)}</p>
+                </button>
+              );
+            })}
           </div>
+
+          <div className="space-y-2">
+            <p className="label-text !mb-0">Moyen de paiement</p>
+            <PaymentMethodPicker value={boostPaymentMethod} onChange={setBoostPaymentMethod} methods={BOOST_METHODS} />
+          </div>
+
+          <Field label="Numéro Mobile Money" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={boostPhone} onChange={(e) => setBoostPhone(e.target.value)} placeholder="0701020304" />
         </div>
-      )}
+      </Sheet>
     </div>
   );
 }

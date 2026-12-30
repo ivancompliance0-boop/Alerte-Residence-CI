@@ -4,7 +4,57 @@ import { AppDataSource } from '../data-source';
 import { User, Organization, Property, PropertyPhoto } from '../entities';
 import { UserRole, PropertyType, PropertyStatus, SubscriptionPlan, AgencyRole } from '@alerte-residence/shared';
 
-const PLACEHOLDER_PHOTO_URL = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200';
+/** Ancienne photo unique des annonces de démonstration, remplacée par de vraies séries de photos. */
+const LEGACY_PLACEHOLDER_PHOTO_URL = 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200';
+
+/**
+ * Vraies photos (Unsplash, usage libre) des annonces de démonstration, dans l'ordre d'affichage.
+ * Chaque identifiant a été vérifié : la photo existe et correspond à la pièce annoncée.
+ */
+const DEMO_PHOTOS: Record<string, string[]> = {
+  'Studio moderne climatisé — Riviera Cocody': [
+    '1502672260266-1c1ef2d93688', // séjour
+    '1493809842364-78817add7ffb', // coin salon
+    '1484154218962-a197022b5858', // cuisine
+    '1552321554-5fefe8c9ef14', // salle de bain
+  ],
+  'Appartement 2 chambres vue lagune — Plateau': [
+    '1560448204-e02f11c3d0e2', // séjour avec vue
+    '1540518614846-7eded433c457', // chambre
+    '1556911220-bff31c812dba', // cuisine
+    '1584622650111-993a426fbf0a', // salle de bain
+    '1545324418-cc1a3fa10c00', // immeuble
+  ],
+  'Villa piscine 4 chambres — Bingerville': [
+    '1613490493576-7fde63acd811', // villa et piscine
+    '1600607687939-ce8a6c25118c', // séjour
+    '1616594039964-ae9021a400a0', // chambre
+    '1507089947368-19c1da9775ae', // cuisine
+    '1600566752355-35792bedcfea', // salle de bain
+    '1576013551627-0cc20b96c2a7', // jardin et piscine
+  ],
+  'Chambre meublée cosy — Marcory Zone 4': [
+    '1522771739844-6a9f6d5f14af', // chambre
+    '1586023492125-27b2c045efd7', // coin détente
+    '1560448075-bb485b067938', // salle de bain
+  ],
+  'Appartement standing conciergerie — Marcory': [
+    '1583847268964-b28dc8f51f92', // salon
+    '1600210492486-724fe5c67fb0', // séjour
+    '1522708323590-d24dbb6b0267', // salle à manger
+    '1560185127-6ed189bf02f4', // séjour ouvert
+    '1574362848149-11496d93a7c7', // résidence
+  ],
+  'Studio bord de mer — Grand-Bassam': [
+    '1499793983690-e29da59ef1c2', // bord de mer
+    '1554995207-c18c203602cb', // séjour
+    '1618221195710-dd6b41faaea6', // salon
+    '1520250497591-112f2f40a3f4', // piscine
+  ],
+};
+
+const unsplashUrl = (id: string, width: number) =>
+  `https://images.unsplash.com/photo-${id}?w=${width}&q=80&auto=format&fit=crop`;
 
 async function runSeed() {
   // Les comptes de démo partagent un mot de passe public : jamais en production.
@@ -207,16 +257,35 @@ async function runSeed() {
     ];
 
     for (const p of demoProperties) {
-      const saved = (await propertyRepo.save(propertyRepo.create(p as any))) as unknown as Property;
+      await propertyRepo.save(propertyRepo.create(p as any));
+    }
+  }
+
+  // 4. Photos des annonces de démonstration : de vraies photos, plusieurs par bien.
+  //    Ne touche qu'aux annonces de démo sans photo ou restées sur l'ancienne photo unique.
+  if (owner) {
+    console.log('--> Seeding demo property photos...');
+    for (const [title, photoIds] of Object.entries(DEMO_PHOTOS)) {
+      const property = await propertyRepo.findOne({ where: { title, ownerId: owner.id }, relations: ['photos'] });
+      if (!property) continue;
+
+      const current = property.photos || [];
+      const onlyLegacy = current.every((photo) => photo.url === LEGACY_PLACEHOLDER_PHOTO_URL);
+      if (current.length > 0 && !onlyLegacy) continue;
+
+      if (current.length > 0) await photoRepo.remove(current);
       await photoRepo.save(
-        photoRepo.create({
-          propertyId: saved.id,
-          url: PLACEHOLDER_PHOTO_URL,
-          filename: 'placeholder.jpg',
-          mimeType: 'image/jpeg',
-          sizeBytes: 0,
-          displayOrder: 0,
-        }),
+        photoIds.map((id, displayOrder) =>
+          photoRepo.create({
+            propertyId: property.id,
+            url: unsplashUrl(id, 1600),
+            thumbnailUrl: unsplashUrl(id, 800),
+            filename: `${id}.jpg`,
+            mimeType: 'image/jpeg',
+            sizeBytes: 0,
+            displayOrder,
+          }),
+        ),
       );
     }
   }

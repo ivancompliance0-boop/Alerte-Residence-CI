@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Star, Check, X } from 'lucide-react';
+import { Check, Star, X } from 'lucide-react';
 import { RatingStatus } from '@alerte-residence/shared';
 import { api } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
-import { PageHeader, Loading, Empty, ErrorBox } from '../../../components/ui';
+import { useTodo } from '../../../lib/todo';
+import { Avatar, Empty, ErrorBox, Loading, PageHeader } from '../../../components/ui';
+import { useToast } from '../../../components/Toast';
 
 interface PendingRating {
   id: string;
@@ -17,6 +19,8 @@ interface PendingRating {
 }
 
 export default function AvisPage() {
+  const notify = useToast();
+  const { refresh } = useTodo();
   const [ratings, setRatings] = useState<PendingRating[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -32,8 +36,10 @@ export default function AvisPage() {
     try {
       await api(`/ratings/${id}/moderate`, { method: 'PATCH', body: JSON.stringify({ status }) });
       setRatings((prev) => prev && prev.filter((r) => r.id !== id));
+      notify(status === RatingStatus.APPROVED ? "Avis publié sur l'annonce" : 'Avis rejeté');
+      refresh();
     } catch (e: any) {
-      alert(e.message || 'Action impossible.');
+      notify(e.message || 'Action impossible.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -41,42 +47,48 @@ export default function AvisPage() {
 
   return (
     <>
-      <PageHeader title="Modération des avis" subtitle="Approuvez ou rejetez les notes des voyageurs avant leur publication" />
+      <PageHeader title="Avis à valider" subtitle="Un avis n'apparaît sur l'annonce qu'après votre validation" />
       {error ? (
         <ErrorBox message={error} />
       ) : !ratings ? (
         <Loading />
       ) : ratings.length === 0 ? (
-        <Empty>Aucun avis en attente de modération.</Empty>
+        <Empty icon={Star} title="Aucun avis en attente">
+          Les nouveaux avis des voyageurs arriveront ici.
+        </Empty>
       ) : (
-        <div className="space-y-3">
+        <ul className="grid lg:grid-cols-2 gap-3 lg:gap-4">
           {ratings.map((r) => (
-            <div key={r.id} className="card p-4 space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{r.propertyTitle}</p>
-                  <p className="text-[11px] text-slate-500">
-                    Par {r.authorName || 'Voyageur'} · {formatDate(r.createdAt)}
-                  </p>
+            <li key={r.id} className="card p-4 sm:p-5 flex flex-col">
+              <div className="flex items-start gap-3">
+                <Avatar name={r.authorName} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] text-slate-900 truncate">{r.authorName || 'Voyageur'}</p>
+                  <p className="text-xs text-slate-500">{formatDate(r.createdAt)}</p>
                 </div>
-                <div className="flex items-center gap-0.5" aria-label={`${r.score} sur 5`}>
+                <div className="flex items-center gap-0.5 pt-1" role="img" aria-label={`${r.score} sur 5`}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} className={`w-4 h-4 ${n <= r.score ? 'fill-ivory-500 text-ivory-500' : 'text-slate-300'}`} />
+                    <Star key={n} className={`w-4 h-4 ${n <= r.score ? 'fill-ivory-500 text-ivory-500' : 'text-slate-200'}`} strokeWidth={1.75} aria-hidden />
                   ))}
                 </div>
               </div>
-              {r.comment && <p className="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg">{r.comment}</p>}
-              <div className="flex gap-2 justify-end">
+              <p className="mt-3 text-[13px] text-slate-500 truncate">{r.propertyTitle}</p>
+              {r.comment ? (
+                <p className="mt-2 text-[15px] leading-relaxed text-slate-800">« {r.comment} »</p>
+              ) : (
+                <p className="mt-2 text-sm text-slate-400">Note sans commentaire</p>
+              )}
+              <div className="mt-auto pt-4 grid grid-cols-2 gap-2.5">
                 <button type="button" disabled={busyId === r.id} onClick={() => moderate(r.id, RatingStatus.REJECTED)} className="btn-danger">
-                  <X className="w-3.5 h-3.5" /> Rejeter
+                  <X className="w-4 h-4" aria-hidden /> Rejeter
                 </button>
-                <button type="button" disabled={busyId === r.id} onClick={() => moderate(r.id, RatingStatus.APPROVED)} className="btn-primary !px-3 !py-1.5 !text-xs">
-                  <Check className="w-3.5 h-3.5" /> Approuver
+                <button type="button" disabled={busyId === r.id} onClick={() => moderate(r.id, RatingStatus.APPROVED)} className="btn-primary">
+                  <Check className="w-4 h-4" aria-hidden /> Publier
                 </button>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </>
   );

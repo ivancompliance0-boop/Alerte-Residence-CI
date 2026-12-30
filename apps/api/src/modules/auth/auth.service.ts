@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { User, RefreshToken, PasswordResetToken, Organization } from '../../database/entities';
-import { UserRole, AgencyRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto } from '@alerte-residence/shared';
+import { UserRole, AgencyRole, RegisterDto, LoginDto, ForgotPasswordDto, ResetPasswordDto, ChangePasswordDto } from '@alerte-residence/shared';
 import { AuditService } from '../audit/audit.service';
 
 export const ACCOUNT_SUSPENDED_MESSAGE = 'Ce compte est suspendu. Contactez-nous via la page « Nous contacter ».';
@@ -250,6 +250,45 @@ export class AuthService {
     });
 
     return { message: 'Votre mot de passe a été mis à jour avec succès.' };
+  }
+
+  /**
+   * Changement de mot de passe par l'utilisateur connecté. Les autres appareils sont déconnectés ;
+   * celui qui fait la demande reçoit de nouveaux jetons et reste connecté.
+   */
+  async changePassword(userId: string, dto: ChangePasswordDto, ipAddress?: string, userAgent?: string) {
+    const userRepo = this.dataSource.getRepository(User);
+    const refreshRepo = this.dataSource.getRepository(RefreshToken);
+
+    const user = await userRepo.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Session invalide.');
+    }
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new BadRequestException('Le mot de passe actuel est incorrect.');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('Le nouveau mot de passe doit être différent de l\'actuel.');
+    }
+
+    user.passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    await userRepo.save(user);
+
+    await refreshRepo.update({ userId: user.id }, { isRevoked: true });
+
+    await this.auditService.log({
+      action: 'PASSWORD_CHANGE_SUCCESS',
+      entityName: 'User',
+      entityId: user.id,
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress,
+    });
+
+    const tokens = await this.generateTokens(user, ipAddress, userAgent);
+    return { message: 'Votre mot de passe a été modifié.', ...tokens };
   }
 
   private async generateTokens(user: User, ipAddress?: string, userAgent?: string) {

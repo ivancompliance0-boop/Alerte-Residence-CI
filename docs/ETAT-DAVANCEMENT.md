@@ -13,7 +13,7 @@ Suivi de réalisation de la plateforme Alerte Résidence, marketplace de réserv
 | **2 — Backend API (`apps/api`)** | NestJS, TypeORM, PostGIS, Auth JWT, modules Annonces (`properties`) et Réservations (`bookings`), CinetPay/mock | ✅ Terminé & Testé |
 | **3 — Frontend Web (`apps/web`)** | Next.js 14, recherche par commune/dates, fiche annonce, réservation, PWA (app shell + page de secours hors-ligne) | ✅ Terminé & Testé |
 | **4 — Espace Propriétaire/Agence** | Création d'annonce multi-étapes, publication, suivi des réservations reçues, tableau de bord (occupation, revenus, export CSV/JSON) | ✅ Terminé |
-| **5 — Paiement & Abonnements** | Passerelle Mobile Money (Wave, Orange, MTN, Moov) + carte, réutilisée pour paiement de séjour et abonnements Pro | ✅ Terminé |
+| **5 — Paiement & Abonnements** | Passerelle Mobile Money (Wave, Orange, MTN, Moov) + carte, utilisée pour les abonnements Pro et les mises en avant (le séjour se règle entre voyageur et hôte) | ✅ Terminé |
 | **6 — Identité visuelle & Bilinguisme** | Palette tropical rain / sunglow / coast red sur fond clair, police système, menu unifié, FR/EN sur les pages clés | ✅ Terminé |
 | **7 — Grille tarifaire Pro & plafonds** | Offre départ gratuite (3 annonces) puis 3 formules payantes (Offre Pro, Argent, Golden), plafond croissant par formule, comptes agence avec n° d'agrément obligatoire | ✅ Terminé & Testé |
 | **8 — Chat intégré** | Messagerie par réservation (polling REST), disponible à partir de Pro Argent côté hôte | ✅ Terminé & Testé |
@@ -25,6 +25,7 @@ Suivi de réalisation de la plateforme Alerte Résidence, marketplace de réserv
 | **14 — Mise en avant payante (boosts)** | Booster (5 000 FCFA/5j) et Booster Pro (10 000 FCFA/15j), tri prioritaire en recherche et à l'accueil, badge « En vedette » | ✅ Terminé & Testé |
 | **15 — Notes de satisfaction modérées** | Notation 1-5 étoiles + commentaire sur un séjour terminé, invisible tant que non approuvée par un administrateur (`/admin/avis`) | ✅ Terminé & Testé |
 | **16 — Déclaration de publication & e-mail** | Popup de déclaration de bonne foi obligatoire avant publication, e-mail de confirmation (pilote `console`/`smtp`), suppression/modification d'annonce par le propriétaire ou l'agence | ✅ Terminé & Testé |
+| **17 — Réservation en mise en relation** | Demande de réservation sans paiement du séjour, acceptation/refus par l'hôte, échange des coordonnées voyageur ↔ hôte, notifications et e-mails, expiration des demandes sans réponse | ✅ Terminé & Testé |
 
 ---
 
@@ -32,8 +33,8 @@ Suivi de réalisation de la plateforme Alerte Résidence, marketplace de réserv
 
 - Recherche publique d'annonces par commune/dates/voyageurs, avec exclusion des biens indisponibles sur la période.
 - Inscription/connexion voyageur, propriétaire et agence (avec rejet si n° d'agrément absent pour une agence).
-- Création d'une réservation avec calcul correct du montant (nuitées × tarif + frais de ménage), rejet en cas de chevauchement.
-- Paiement (mode mock) → passage automatique de la réservation en `confirmed` → visibilité côté propriétaire → passage en `completed`.
+- Envoi d'une demande de réservation sans paiement, avec calcul du montant indicatif (nuitées × tarif + frais de ménage) et rejet si les dates sont déjà attribuées à une réservation confirmée.
+- Mise en relation : la demande apparaît côté hôte avec les coordonnées du voyageur, le voyageur voit celles de l'hôte → l'hôte accepte (`confirmed`, les autres demandes sur la même période sont refusées) ou refuse (`rejected`) → passage en `completed` après le séjour.
 - Plafond de publication : Offre départ gratuite (3 annonces) → rejet de la 4e → souscription Offre Pro (10 000 FCFA) → 5 annonces → rejet → upgrade Argent (25 000 FCFA) → tableau de bord débloqué → upgrade Golden (45 000 FCFA) → rapport de suivi généré.
 - Chat intégré : échange bidirectionnel voyageur/propriétaire sur une réservation, une fois le propriétaire en formule Pro Argent ou supérieure.
 - Équipe agence : Manager d'une agence Pro Argent crée un compte Membre (Staff), qui est bien rejeté sur la création d'annonce et la facturation mais peut gérer les réservations.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { AgencyRole, UserRole } from '@alerte-residence/shared';
 
 // Les entités TypeORM reposent sur emitDecoratorMetadata, non géré par esbuild : on les remplace par des jetons.
@@ -170,5 +170,50 @@ describe('AuthService.forgotPassword — confidentialité du jeton', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const res: any = await buildResetService().forgotPassword({ email: 'victime@example.ci' });
     expect(res.devResetToken).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('AuthService.changePassword — utilisateur connecté', () => {
+  const bcrypt = require('bcrypt');
+  const current = 'MotDePasse2026!';
+
+  function build() {
+    const user: any = { id: 'u1', email: 'x@example.ci', role: UserRole.TRAVELER, passwordHash: bcrypt.hashSync(current, 4) };
+    const revoke = vi.fn(async () => undefined);
+    const issued: any[] = [];
+    const dataSource = {
+      getRepository: (entity: unknown) => {
+        if (entity === User) return { findOne: async () => user, save: async (u: any) => u };
+        if (entity === RefreshToken) return { update: revoke, create: (d: any) => d, save: async (d: any) => issued.push(d) };
+        throw new Error('Dépôt inattendu');
+      },
+    };
+    const service = new AuthService(dataSource as any, { sign: () => 'jwt' } as any, { log: vi.fn() } as any);
+    return { service, user, revoke, issued };
+  }
+
+  it('refuse si le mot de passe actuel est faux, sans rien modifier', async () => {
+    const { service, user, revoke } = build();
+    const before = user.passwordHash;
+    await expect(service.changePassword('u1', { currentPassword: 'Mauvais2026!', newPassword: 'Nouveau2027!!' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(user.passwordHash).toBe(before);
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
+  it('refuse un nouveau mot de passe identique à l\'actuel', async () => {
+    const { service } = build();
+    await expect(service.changePassword('u1', { currentPassword: current, newPassword: current })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('enregistre le nouveau mot de passe, déconnecte les autres appareils et garde celui-ci connecté', async () => {
+    const { service, user, revoke, issued } = build();
+    const res = await service.changePassword('u1', { currentPassword: current, newPassword: 'Nouveau2027!!' });
+    expect(bcrypt.compareSync('Nouveau2027!!', user.passwordHash)).toBe(true);
+    expect(revoke).toHaveBeenCalledWith({ userId: 'u1' }, { isRevoked: true });
+    expect(issued).toHaveLength(1);
+    expect(res.accessToken).toBe('jwt');
+    expect(res.refreshToken).toMatch(/^[0-9a-f]{80}$/);
   });
 });

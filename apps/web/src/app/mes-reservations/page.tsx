@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarCheck, MapPin, Loader2, BedDouble, Star } from 'lucide-react';
+import { CalendarCheck, MapPin, Loader2, BedDouble, Star, X } from 'lucide-react';
 import { RequireAuth } from '../../components/RequireAuth';
 import { BookingStatusBadge } from '../../components/BookingStatusBadge';
 import { BookingChat } from '../../components/BookingChat';
+import { ContactCard } from '../../components/ContactCard';
 import { apiRequest } from '../../lib/auth/api';
 import { formatCfa, formatDateOnlyFr } from '../../lib/utils';
 import { BookingStatus } from '@alerte-residence/shared';
@@ -42,7 +43,7 @@ function RatingForm({ bookingId, onDone }: { bookingId: string; onDone: () => vo
 
   return (
     <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Noter ce séjour</p>
+      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Noter ce séjour</p>
       <div className="flex items-center gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" onClick={() => setScore(n)} aria-label={`${n} étoiles`}>
@@ -74,23 +75,44 @@ export default function MesReservationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [ratedBookingIds, setRatedBookingIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
+  const [busyBookingId, setBusyBookingId] = useState<string | null>(null);
+
+  const load = () => {
     apiRequest('/bookings/mine')
       .then(setBookings)
       .catch(() => setBookings([]))
       .finally(() => setIsLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
+
+  const cancelBooking = async (bookingId: string) => {
+    if (!window.confirm('Annuler cette réservation ?')) return;
+    setBusyBookingId(bookingId);
+    try {
+      await apiRequest(`/bookings/${bookingId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: BookingStatus.CANCELLED }),
+      });
+      load();
+    } catch (err: any) {
+      alert(err.message || 'Annulation impossible.');
+    } finally {
+      setBusyBookingId(null);
+    }
+  };
 
   return (
     <RequireAuth>
       <div className="space-y-6">
-        <div className="glass-card p-6 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-            <CalendarCheck className="w-5 h-5" />
-          </div>
+        <div className="pb-5 sm:pb-6 border-b border-slate-200/80">
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Mes réservations</h1>
-            <p className="text-xs text-slate-500">Historique et suivi de vos séjours réservés</p>
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Mes réservations</h1>
+            <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+              Vos demandes et séjours. L&apos;hôte accepte ou refuse chaque demande ; le séjour se règle directement avec lui.
+            </p>
           </div>
         </div>
 
@@ -122,7 +144,7 @@ export default function MesReservationsPage() {
 
                   <div className="flex-1 space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">{b.property?.title || 'Annonce'}</h3>
+                      <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{b.property?.title || 'Annonce'}</h3>
                       <BookingStatusBadge status={b.status} />
                     </div>
                     <p className="text-[11px] text-slate-500 flex items-center gap-1">
@@ -133,10 +155,33 @@ export default function MesReservationsPage() {
                     </p>
                   </div>
 
-                  <div className="text-right">
-                    <p className="font-black text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                  <div className="text-right space-y-2">
+                    <div>
+                      <p className="font-semibold text-brand-600 dark:text-brand-400">{formatCfa(b.totalAmountCfa)}</p>
+                      <p className="text-[10px] text-slate-500">à régler avec l&apos;hôte</p>
+                    </div>
+                    {(b.status === BookingStatus.PENDING || b.status === BookingStatus.CONFIRMED) && (
+                      <button
+                        type="button"
+                        disabled={busyBookingId === b.id}
+                        onClick={() => cancelBooking(b.id)}
+                        className="btn-secondary text-[11px] py-1.5 px-2.5 text-coast-600"
+                      >
+                        <X className="w-3.5 h-3.5" /> Annuler
+                      </button>
+                    )}
                   </div>
                 </div>
+
+                {b.status === BookingStatus.PENDING && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                    En attente de la réponse de l&apos;hôte. Vous pouvez le contacter directement.
+                  </p>
+                )}
+                {b.cancellationReason && (b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REJECTED) && (
+                  <p className="text-[11px] text-slate-500">Motif : {b.cancellationReason}</p>
+                )}
+                <ContactCard title="Contacter l'hôte" contact={b.host} />
 
                 <BookingChat bookingId={b.id} />
 

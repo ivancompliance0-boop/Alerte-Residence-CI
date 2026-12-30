@@ -49,4 +49,4 @@ L'API backend est accessible sur : `http://localhost:3001` (`GET /health`)
 | `proprietaire@example.ci` | Propriétaire | Mes annonces, réservations reçues, tableau de bord |
 | `voyageur@example.ci` | Voyageur | Recherche, réservation, mes réservations |
 
-Le jeu de données de démonstration (`pnpm --filter @alerte-residence/api seed`) crée en plus 6 annonces publiées réparties sur plusieurs communes (Cocody, Plateau, Bingerville, Marcory, Koumassi, Grand-Bassam), utilisables immédiatement pour tester la recherche et la réservation.
+Le jeu de données de démonstration (`pnpm --filter @alerte-residence/api seed`) crée en plus 6 annonces publiées réparties sur plusieurs communes (Cocody, Plateau, Bingerville, Marcory, Koumassi, Grand-Bassam), utilisables immédiatement pour tester la recherche et la réservation. Chaque annonce de démonstration reçoit 3 à 6 vraies photos (Unsplash) ; relancer le seed remplace aussi l'ancienne photo unique des annonces de démonstration déjà créées, sans toucher aux annonces qui ont leurs propres photos.

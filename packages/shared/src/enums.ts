@@ -19,7 +19,8 @@ export enum PropertyStatus {
 }
 
 export enum BookingStatus {
-  PENDING_PAYMENT = 'pending_payment',
+  /** Demande de réservation envoyée par le voyageur, en attente de la réponse de l'hôte. */
+  PENDING = 'pending',
   CONFIRMED = 'confirmed',
   CANCELLED = 'cancelled',
   COMPLETED = 'completed',

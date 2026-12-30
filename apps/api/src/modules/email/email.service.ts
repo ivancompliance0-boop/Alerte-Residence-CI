@@ -75,4 +75,47 @@ export class EmailService implements OnModuleInit {
       text: `Bonjour ${ownerName},\n\nVotre annonce "${propertyTitle}" est maintenant publiée et visible par les voyageurs sur Alerte Résidence CI.\n\nMerci de votre confiance.\nL'équipe Alerte Résidence CI`,
     });
   }
+
+  /** Prévient l'hôte d'une nouvelle demande, avec les coordonnées du voyageur pour le contacter. */
+  async sendBookingRequestEmail(
+    hostEmail: string,
+    hostName: string,
+    propertyTitle: string,
+    booking: { checkInDate: string; checkOutDate: string; guestsCount: number; totalAmountCfa: number },
+    guest: { fullName: string; phone?: string | null; email?: string | null },
+  ): Promise<void> {
+    await this.send({
+      to: hostEmail,
+      subject: `Nouvelle demande de réservation — ${propertyTitle}`,
+      text:
+        `Bonjour ${hostName},\n\n` +
+        `${guest.fullName} souhaite réserver "${propertyTitle}" du ${booking.checkInDate} au ${booking.checkOutDate} ` +
+        `pour ${booking.guestsCount} voyageur(s). Montant indicatif : ${booking.totalAmountCfa} FCFA, à régler directement entre vous.\n\n` +
+        `Coordonnées du voyageur :\n- Téléphone : ${guest.phone || 'non renseigné'}\n- E-mail : ${guest.email || 'non renseigné'}\n\n` +
+        `Acceptez ou refusez la demande depuis votre espace « Mes annonces ».\n\nL'équipe Alerte Résidence CI`,
+    });
+  }
+
+  /** Informe le voyageur de la réponse de l'hôte ; en cas d'accord, rappelle comment le joindre. */
+  async sendBookingDecisionEmail(
+    guestEmail: string,
+    guestName: string,
+    propertyTitle: string,
+    booking: { checkInDate: string; checkOutDate: string },
+    accepted: boolean,
+    host: { name: string; phone?: string | null; email?: string | null } | null,
+  ): Promise<void> {
+    const dates = `du ${booking.checkInDate} au ${booking.checkOutDate}`;
+    const body = accepted
+      ? `Bonne nouvelle : votre demande pour "${propertyTitle}" ${dates} a été acceptée.\n\n` +
+        `Contactez l'hôte pour organiser votre arrivée et le règlement du séjour, qui se fait directement avec lui :\n` +
+        `- ${host?.name || 'Hôte'}\n- Téléphone : ${host?.phone || 'non renseigné'}\n- E-mail : ${host?.email || 'non renseigné'}`
+      : `Votre demande pour "${propertyTitle}" ${dates} n'a pas été acceptée par l'hôte. D'autres résidences sont disponibles sur Alerte Résidence CI.`;
+
+    await this.send({
+      to: guestEmail,
+      subject: accepted ? `Demande acceptée — ${propertyTitle}` : `Demande non retenue — ${propertyTitle}`,
+      text: `Bonjour ${guestName},\n\n${body}\n\nL'équipe Alerte Résidence CI`,
+    });
+  }
 }

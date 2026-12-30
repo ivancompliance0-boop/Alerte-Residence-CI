@@ -3,37 +3,96 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased min-h-screen font-sans;
+    @apply bg-sand-50 text-slate-900 antialiased min-h-screen font-sans overflow-x-hidden;
+    font-feature-settings: 'cv11', 'ss01';
+    overscroll-behavior-y: none;
+  }
+
+  /* Titres : la serif du site, jamais grasse ; l'interface reste en Inter */
+  h1,
+  h2 {
+    font-family: theme('fontFamily.display');
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+  }
+
+  strong,
+  b {
+    font-weight: 600;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
+    @apply bg-white border border-slate-200/80 rounded-2xl shadow-card;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-bold text-sm text-white bg-brand-600 hover:bg-brand-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 rounded-xl font-medium text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-sm active:scale-[0.99] transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 rounded-xl font-medium text-sm text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg font-semibold text-xs text-coast-700 bg-coast-50 hover:bg-coast-100 border border-coast-200 transition-all disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 rounded-xl font-medium text-sm text-coast-700 bg-white hover:bg-coast-50 border border-coast-200 active:scale-[0.99] transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-coast-500 focus-visible:ring-offset-2;
+  }
+
+  .btn-danger-solid {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 rounded-xl font-medium text-sm text-white bg-coast-600 hover:bg-coast-700 shadow-sm active:scale-[0.99] transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-coast-500 focus-visible:ring-offset-2;
+  }
+
+  /* Taille compacte, à combiner avec un bouton : placée après eux pour prendre le dessus */
+  .btn-sm {
+    @apply px-3 py-2 text-[13px] rounded-lg;
   }
 
   .input-field {
-    @apply w-full px-3.5 py-2 rounded-xl text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all;
+    @apply w-full min-w-0 px-4 py-3 sm:py-2.5 rounded-xl text-base sm:text-sm bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all;
   }
 
   .label-text {
-    @apply block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5;
+    @apply block text-[13px] font-medium text-slate-600 mb-1.5;
   }
 
-  .badge {
-    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold;
+  /* Tableaux (ordinateur) */
+  .th {
+    @apply px-5 py-3 text-left text-xs font-medium text-slate-500 whitespace-nowrap;
   }
+
+  .td {
+    @apply px-5 py-3.5 align-middle text-sm text-slate-700;
+  }
+}
+
+.animate-enter {
+  animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 rounded-full;
+}
+
+/* Rangées qui défilent au doigt, sans barre visible */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

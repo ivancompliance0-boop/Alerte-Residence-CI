@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, ParseUUIDPipe } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
 import { Public, CurrentUser, Roles } from '../../common/decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -28,7 +28,7 @@ export class OrganizationsController {
 
   @Public()
   @Get(':id')
-  async getById(@Param('id') id: string) {
+  async getById(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.organizationsService.findById(id);
   }
 }

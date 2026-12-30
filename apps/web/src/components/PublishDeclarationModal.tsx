@@ -30,7 +30,7 @@ export function PublishDeclarationModal({ open, onCancel, onConfirm, isSubmittin
           <div className="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">Déclaration avant publication</h2>
+          <h2 className="text-lg text-slate-900 dark:text-white">Déclaration avant publication</h2>
         </div>
 
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">

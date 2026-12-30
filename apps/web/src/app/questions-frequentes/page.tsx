@@ -9,12 +9,12 @@ const FAQS = [
   {
     question: 'Quel est le rôle de la plateforme Alerte Résidence ?',
     answer:
-      'Alerte Résidence est une marketplace qui met en relation des voyageurs et résidents temporaires avec des propriétaires et agences proposant des studios, appartements et villas meublés en Côte d\'Ivoire. La plateforme vérifie la disponibilité des annonces, sécurise le paiement du séjour et permet aux propriétaires de gérer leurs annonces et réservations depuis un espace dédié.',
+      'Alerte Résidence est une marketplace qui met en relation des voyageurs et résidents temporaires avec des propriétaires et agences proposant des studios, appartements et villas meublés en Côte d\'Ivoire. La plateforme vérifie la disponibilité des annonces, transmet les demandes de réservation aux hôtes et permet aux propriétaires de gérer leurs annonces et réservations depuis un espace dédié.',
   },
   {
     question: 'En quoi consiste le compte propriétaire et Agence ?',
     answer:
-      'Les comptes Propriétaire et Agence permettent tous les deux de publier des annonces, recevoir et gérer des réservations, et encaisser les paiements par Mobile Money. Ils disposent exactement des mêmes fonctionnalités. La seule différence est réglementaire : la création d\'un compte Agence demande un numéro d\'agrément délivré par le Ministère de la Construction et de l\'Urbanisme, et une agence peut ajouter des membres d\'équipe (à partir de la formule Pro Argent) pour gérer les biens de plusieurs propriétaires tiers.',
+      'Les comptes Propriétaire et Agence permettent tous les deux de publier des annonces, recevoir des demandes de réservation, les accepter ou les refuser, et contacter directement les voyageurs. Ils disposent exactement des mêmes fonctionnalités. La seule différence est réglementaire : la création d\'un compte Agence demande un numéro d\'agrément délivré par le Ministère de la Construction et de l\'Urbanisme, et une agence peut ajouter des membres d\'équipe (à partir de la formule Pro Argent) pour gérer les biens de plusieurs propriétaires tiers.',
   },
   {
     question: 'Comment obtenir un score de confiance ?',
@@ -34,13 +34,10 @@ export default function QuestionsFrequentesPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center text-white mx-auto shadow-glow">
-          <HelpCircle className="w-7 h-7" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Questions fréquentes</h1>
-        <p className="text-xs text-slate-500">
+        <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Questions fréquentes</h1>
+        <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">
           Vous ne trouvez pas de réponse ?{' '}
-          <Link href="/nous-contacter" className="font-bold text-brand-600 hover:underline">
+          <Link href="/nous-contacter" className="font-semibold text-brand-600 hover:underline">
             Contactez-nous
           </Link>
         </p>
@@ -56,7 +53,7 @@ export default function QuestionsFrequentesPage() {
                 onClick={() => setOpenIndex(isOpen ? null : i)}
                 className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left"
               >
-                <span className="text-sm font-bold text-slate-900">{faq.question}</span>
+                <span className="text-sm font-semibold text-slate-900">{faq.question}</span>
                 <ChevronDown className={cn('w-4 h-4 text-brand-600 shrink-0 transition-transform', isOpen && 'rotate-180')} />
               </button>
               {isOpen && (

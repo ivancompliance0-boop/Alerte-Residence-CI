@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   BarChart3,
   TrendingUp,
@@ -19,6 +20,7 @@ function TableauDeBordContent() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [communeFilter, setCommuneFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const loadSummary = async () => {
@@ -27,8 +29,11 @@ function TableauDeBordContent() {
       const url = communeFilter ? `/dashboards/summary?commune=${encodeURIComponent(communeFilter)}` : '/dashboards/summary';
       const data = await apiRequest<DashboardSummary>(url);
       setSummary(data);
-    } catch (e) {
-      console.error('Failed to load dashboard summary:', e);
+      setLoadError(null);
+    } catch (e: any) {
+      // Formule insuffisante ou panne : on l'explique au lieu de laisser la page vide
+      setSummary(null);
+      setLoadError(e?.message || 'Le tableau de bord est indisponible pour le moment.');
     } finally {
       setIsLoading(false);
     }
@@ -69,14 +74,11 @@ function TableauDeBordContent() {
 
   return (
     <div className="space-y-6">
-      <div className="glass-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-200/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-            <BarChart3 className="w-5 h-5" />
-          </div>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Tableau de bord</h1>
-            <p className="text-xs text-slate-500">Revenus, occupation et activité de vos annonces</p>
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Tableau de bord</h1>
+            <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">Revenus, occupation et activité de vos annonces</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -96,7 +98,17 @@ function TableauDeBordContent() {
         </div>
       </div>
 
-      {isLoading || !summary ? (
+      {loadError && !isLoading ? (
+        <div className="rounded-3xl bg-white border border-slate-200/80 shadow-card p-8 sm:p-12 text-center space-y-4 max-w-2xl mx-auto">
+          <span className="w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mx-auto">
+            <BarChart3 className="w-5 h-5" strokeWidth={1.75} aria-hidden />
+          </span>
+          <p className="text-[15px] text-slate-700 leading-relaxed">{loadError}</p>
+          <Link href="/abonnement" className="btn-primary rounded-full px-6">
+            Voir les formules
+          </Link>
+        </div>
+      ) : isLoading || !summary ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="glass-card h-24 animate-pulse bg-slate-100 dark:bg-slate-900" />
@@ -112,7 +124,7 @@ function TableauDeBordContent() {
           </div>
 
           <div className="glass-card p-6 space-y-4">
-            <h2 className="font-bold text-sm text-slate-900 dark:text-white">Réservations par commune</h2>
+            <h2 className="text-lg sm:text-xl text-slate-900 dark:text-white">Réservations par commune</h2>
             {Object.keys(summary.byCommune).length === 0 ? (
               <p className="text-xs text-slate-500">Aucune donnée disponible.</p>
             ) : (
@@ -126,7 +138,7 @@ function TableauDeBordContent() {
                         style={{ width: `${Math.min(100, (count / summary.totalBookings) * 100)}%` }}
                       />
                     </div>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white w-6 text-right">{count}</span>
+                    <span className="text-xs font-semibold text-slate-900 dark:text-white w-6 text-right">{count}</span>
                   </div>
                 ))}
               </div>
@@ -134,7 +146,7 @@ function TableauDeBordContent() {
           </div>
 
           <div className="glass-card p-6 space-y-4">
-            <h2 className="font-bold text-sm text-slate-900 dark:text-white">Activité des 7 derniers jours</h2>
+            <h2 className="text-lg sm:text-xl text-slate-900 dark:text-white">Activité des 7 derniers jours</h2>
             <div className="flex items-end gap-2 h-32">
               {summary.recentTrends.map((t) => {
                 const maxBookings = Math.max(...summary.recentTrends.map((x) => x.bookings), 1);
@@ -162,7 +174,7 @@ function StatCard({ icon: Icon, label, value, accent }: { icon: any; label: stri
       <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${accent ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`}>
         <Icon className="w-4 h-4" />
       </div>
-      <p className="text-lg font-black text-slate-900 dark:text-white">{value}</p>
+      <p className="text-lg font-semibold text-slate-900 dark:text-white">{value}</p>
       <p className="text-[11px] text-slate-500">{label}</p>
     </div>
   );

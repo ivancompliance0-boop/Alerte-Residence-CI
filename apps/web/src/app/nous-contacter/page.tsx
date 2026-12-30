@@ -46,11 +46,8 @@ export default function NousContacterPage() {
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center text-white mx-auto shadow-glow">
-          <Mail className="w-7 h-7" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Nous contacter</h1>
-        <p className="text-xs text-slate-500">Une question, une difficulté ? Écrivez-nous, nous vous répondons rapidement.</p>
+        <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Nous contacter</h1>
+        <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">Une question, une difficulté ? Écrivez-nous, nous vous répondons rapidement.</p>
       </div>
 
       <div className="glass-panel p-6 sm:p-8 space-y-5">

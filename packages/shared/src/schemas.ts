@@ -51,9 +51,10 @@ export const PublishPropertySchema = z.object({
 export type PublishPropertyDto = z.infer<typeof PublishPropertySchema>;
 
 export const SearchPropertiesQuerySchema = z.object({
+  city: z.string().optional(),
   commune: z.string().optional(),
-  checkIn: z.string().optional(),
-  checkOut: z.string().optional(),
+  checkIn: z.string().date().optional(),
+  checkOut: z.string().date().optional(),
   guests: z.coerce.number().int().min(1).optional(),
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional(),
@@ -61,19 +62,22 @@ export const SearchPropertiesQuerySchema = z.object({
   bbox: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+}).refine((q) => !q.checkIn || !q.checkOut || q.checkOut > q.checkIn, {
+  message: "La date de départ doit être postérieure à la date d'arrivée",
+  path: ['checkOut'],
 });
 
 export type SearchPropertiesQueryDto = z.infer<typeof SearchPropertiesQuerySchema>;
 
-// Réservation (Voyageur)
+// Demande de réservation (Voyageur). Aucun paiement en ligne : le séjour se règle avec l'hôte.
 export const CreateBookingSchema = z.object({
   clientId: z.string().uuid('Identifiant client UUID v4 invalide').optional(),
   propertyId: z.string().uuid('Identifiant de bien invalide'),
-  checkInDate: z.string().refine((v) => !isNaN(Date.parse(v)), 'Date d\'arrivée invalide'),
-  checkOutDate: z.string().refine((v) => !isNaN(Date.parse(v)), 'Date de départ invalide'),
+  checkInDate: z.string().date('Date d\'arrivée invalide'),
+  checkOutDate: z.string().date('Date de départ invalide'),
   guestsCount: z.number().int().min(1).max(50),
-  paymentMethod: z.nativeEnum(PaymentMethod),
-  phoneNumber: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de paiement requis').optional(),
+  // Numéro auquel l'hôte peut joindre le voyageur pour cette demande.
+  phoneNumber: z.string().regex(/^(\+225|00225)?[0-9]{10}$/, 'Numéro de téléphone ivoirien invalide (ex: 0701020304 ou +2250701020304)').optional(),
 }).refine((data) => Date.parse(data.checkOutDate) > Date.parse(data.checkInDate), {
   message: 'La date de départ doit être postérieure à la date d\'arrivée',
   path: ['checkOutDate'],
@@ -135,6 +139,13 @@ export const ResetPasswordSchema = z.object({
 });
 
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
+
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Mot de passe actuel requis'),
+  newPassword: z.string().min(8, 'Le nouveau mot de passe doit comporter au moins 8 caractères'),
+});
+
+export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
 
 // Souscription & Paiement (Abonnement SaaS Propriétaire/Agence)
 export const CreateSubscriptionSchema = z.object({

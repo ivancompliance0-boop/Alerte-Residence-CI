@@ -1,323 +1,334 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  CalendarCheck,
+  ChevronDown,
+  ChevronLeft,
+  CircleUserRound,
+  Home,
+  KeyRound,
+  LifeBuoy,
+  LogOut,
+  Luggage,
+  Mail,
+  Plus,
+  Search,
+  type LucideIcon,
+} from 'lucide-react';
+import { UserRole } from '@alerte-residence/shared';
 import { useAuth } from '../lib/auth/context';
 import { useLanguage } from '../lib/i18n/context';
-import { UserRole } from '@alerte-residence/shared';
-import {
-  Search,
-  CalendarCheck,
-  Building2,
-  BarChart3,
-  LogOut,
-  Menu,
-  X,
-  ChevronDown,
-  UserPlus,
-  CreditCard,
-  HelpCircle,
-  Mail,
-} from 'lucide-react';
 import { cn } from '../lib/utils';
 
+interface NavItem {
+  href: string;
+  label: string;
+  short?: string;
+  icon: LucideIcon;
+}
+
+export const ACCOUNT_TYPES = [
+  { href: '/inscription?type=client', label: 'Voyageur', hint: 'Je cherche un logement', icon: Luggage },
+  { href: '/inscription?type=proprietaire', label: 'Propriétaire', hint: 'Je loue mes biens', icon: KeyRound },
+  { href: '/inscription?type=agence', label: 'Agence', hint: 'Je gère des biens pour des tiers', icon: Building2 },
+];
+
+export const roleLabel = (role?: UserRole) => {
+  switch (role) {
+    case UserRole.AGENCY_STAFF:
+      return 'Agence / Conciergerie';
+    case UserRole.OWNER:
+      return 'Propriétaire';
+    default:
+      return 'Voyageur';
+  }
+};
+
+/** Écrans plein cadre sur téléphone : pas de barre d'onglets, juste un retour. */
+const FOCUS_ROUTES = ['/connexion', '/inscription', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe', '/compte/mot-de-passe', '/abonnement/retour'];
+
+const SEARCH: NavItem = { href: '/recherche', label: 'Rechercher', icon: Search };
+const BOOKINGS: NavItem = { href: '/mes-reservations', label: 'Mes réservations', short: 'Réservations', icon: CalendarCheck };
+const LISTINGS: NavItem = { href: '/proprietaire/annonces', label: 'Mes annonces', short: 'Annonces', icon: Building2 };
+const DASHBOARD: NavItem = { href: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 };
+const PRO: NavItem = { href: '/abonnement', label: 'Espace Pro', short: 'Pro', icon: Briefcase };
+const HELP: NavItem = { href: '/questions-frequentes', label: 'Aide', icon: LifeBuoy };
+const HOME: NavItem = { href: '/', label: 'Accueil', icon: Home };
+const CONTACT: NavItem = { href: '/nous-contacter', label: 'Nous contacter', icon: Mail };
+const ACCOUNT: NavItem = { href: '/compte', label: 'Compte', icon: CircleUserRound };
+
+/** Ferme un menu quand on clique ailleurs ou qu'on appuie sur Échap. */
+function useDismiss(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, close]);
+  return ref;
+}
+
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/';
+  const router = useRouter();
   const { user, logout } = useAuth();
-  const { language, toggleLanguage } = useLanguage();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [createAccountOpen, setCreateAccountOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const { language, setLanguage } = useLanguage();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const isHost = user?.role === UserRole.OWNER || user?.role === UserRole.AGENCY_STAFF;
+  const accountRef = useDismiss(accountOpen, () => setAccountOpen(false));
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-        setCreateAccountOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    setAccountOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navLinks = [
-    { href: '/recherche', label: 'Rechercher', icon: Search, highlight: true },
-    ...(user ? [{ href: '/mes-reservations', label: 'Mes réservations', icon: CalendarCheck }] : []),
-    ...(isHost ? [{ href: '/proprietaire/annonces', label: 'Mes annonces', icon: Building2 }] : []),
-    ...(isHost ? [{ href: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3 }] : []),
-  ];
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
 
-  const roleLabel = (role?: UserRole) => {
-    switch (role) {
-      case UserRole.AGENCY_STAFF:
-        return 'Agence / Conciergerie';
-      case UserRole.OWNER:
-        return 'Propriétaire';
-      default:
-        return 'Voyageur';
-    }
+  // Onglets de la barre du haut (ordinateur)
+  const tabs: NavItem[] = isHost ? [SEARCH, BOOKINGS, LISTINGS, DASHBOARD] : user ? [HOME, SEARCH, BOOKINGS, HELP] : [HOME, SEARCH, PRO, HELP];
+  // Liens du menu du compte (ordinateur)
+  const secondary: NavItem[] = isHost ? [ACCOUNT, PRO, HELP, CONTACT] : [ACCOUNT, PRO, HELP, CONTACT];
+
+  // Barre du bas (téléphone) : chaque destination n'y figure qu'une fois, le reste est dans « Compte »
+  const bottomTabs: NavItem[] = isHost ? [HOME, SEARCH, LISTINGS, PRO, ACCOUNT] : user ? [HOME, SEARCH, BOOKINGS, ACCOUNT] : [HOME, SEARCH, PRO, ACCOUNT];
+
+  const isFocusRoute = FOCUS_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const isRootTab = bottomTabs.some((tab) => tab.href === pathname);
+  const showBack = !isRootTab;
+
+  const goBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+    else router.push('/');
   };
 
+  const initial = user?.fullName?.trim().charAt(0).toUpperCase() || '';
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-brand-800 shadow-md transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand */}
-        <Link href="/" className="flex items-center group shrink-0">
-          <div className="bg-white rounded-xl px-2.5 py-1.5 shadow-sm group-hover:shadow-md transition-shadow">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="Alerte Résidence CI" className="h-7 sm:h-8 w-auto" />
-          </div>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href;
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all',
-                  isActive ? 'bg-white/15 text-white shadow-sm' : 'text-brand-100 hover:text-white hover:bg-white/10',
-                  link.highlight && !isActive && 'text-ivory-300 font-bold',
-                )}
-              >
-                {Icon && <Icon className="w-4 h-4" />}
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right Actions & User Account */}
-        <div className="flex items-center gap-2">
-          {/* Menu déroulant — à droite, à côté de Connexion */}
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all',
-                menuOpen ? 'bg-white/15 text-white' : 'text-brand-100 hover:text-white hover:bg-white/10',
-              )}
-            >
-              Menu
-              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', menuOpen && 'rotate-180')} />
+    <>
+      <header
+        className={cn(
+          'sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b transition-shadow duration-300',
+          scrolled ? 'border-slate-200/80 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.18)]' : 'border-transparent',
+        )}
+      >
+        {/* ───── Téléphone : une barre d'application, sans menu ───── */}
+        <div className="lg:hidden h-14 px-2 grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+          {showBack ? (
+            <button type="button" onClick={goBack} aria-label="Retour" className="w-11 h-11 rounded-full flex items-center justify-center text-slate-700 active:bg-slate-100">
+              <ChevronLeft className="w-6 h-6" strokeWidth={1.75} aria-hidden />
             </button>
-
-            {menuOpen && (
-              <div className="absolute right-0 top-[calc(100%+8px)] w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 animate-fade-in">
-                {!user && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setCreateAccountOpen((v) => !v)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left hover:bg-brand-50 transition-colors"
-                    >
-                      <span className="flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <UserPlus className="w-4 h-4 text-brand-600" />
-                        Créer un compte
-                      </span>
-                      <ChevronDown className={cn('w-3.5 h-3.5 text-slate-400 transition-transform', createAccountOpen && 'rotate-180')} />
-                    </button>
-                    {createAccountOpen && (
-                      <div className="ml-4 pl-3 border-l-2 border-brand-100 flex flex-col gap-0.5 my-1">
-                        <Link
-                          href="/inscription?type=client"
-                          onClick={() => setMenuOpen(false)}
-                          className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                        >
-                          Compte client (voyageur / résident temporaire)
-                        </Link>
-                        <Link
-                          href="/inscription?type=proprietaire"
-                          onClick={() => setMenuOpen(false)}
-                          className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                        >
-                          Compte propriétaire
-                        </Link>
-                        <Link
-                          href="/inscription?type=agence"
-                          onClick={() => setMenuOpen(false)}
-                          className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
-                        >
-                          Compte agence
-                        </Link>
-                      </div>
-                    )}
-                    <div className="h-px bg-slate-100 my-1" />
-                  </div>
-                )}
-
-                <Link
-                  href="/abonnement"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-brand-50 transition-colors"
-                >
-                  <CreditCard className="w-4 h-4 text-brand-600" />
-                  Espace Pro
-                </Link>
-                <Link
-                  href="/questions-frequentes"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-brand-50 transition-colors"
-                >
-                  <HelpCircle className="w-4 h-4 text-brand-600" />
-                  Questions fréquentes
-                </Link>
-                <Link
-                  href="/nous-contacter"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-slate-800 hover:bg-brand-50 transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-brand-600" />
-                  Nous contacter
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            title={language === 'fr' ? 'Switch to English' : 'Passer en français'}
-            className="hidden sm:flex items-center justify-center w-9 h-8 rounded-lg text-xs font-extrabold text-brand-100 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            {language === 'fr' ? 'EN' : 'FR'}
-          </button>
-
-          {user ? (
-            <div className="flex items-center gap-2">
-              <div className="hidden lg:flex flex-col text-right">
-                <span className="text-xs font-bold text-white truncate max-w-[140px]">
-                  {user.fullName}
-                </span>
-                <span className="text-[10px] text-brand-200 capitalize">{roleLabel(user.role)}</span>
-              </div>
-
-              <div className="w-8 h-8 rounded-full bg-white text-brand-800 font-bold text-xs flex items-center justify-center border border-white/30">
-                {user.fullName.charAt(0).toUpperCase()}
-              </div>
-
-              <button
-                onClick={logout}
-                title="Se déconnecter"
-                className="p-1.5 rounded-lg text-brand-200 hover:text-coast-300 hover:bg-white/10 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
-              <Link
-                href="/connexion"
-                className="inline-flex px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white hover:bg-white/10 transition-colors"
-              >
-                Connexion
-              </Link>
-            </div>
+            <span aria-hidden />
           )}
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl text-white hover:bg-white/10"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <Link href="/" className="justify-self-center" aria-label="Alerte Résidence CI — accueil">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-mark.png" alt="Alerte Résidence CI" className="h-8 w-auto" />
+          </Link>
+          <span aria-hidden />
         </div>
-      </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-1 animate-fade-in">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href;
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={cn(
-                  'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors',
-                  isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100',
-                )}
-              >
-                {Icon && <Icon className="w-4 h-4 text-brand-600" />}
-                {link.label}
-              </Link>
-            );
-          })}
+        {/* ───── Ordinateur ───── */}
+        <div className="hidden lg:flex max-w-7xl mx-auto px-8 h-[72px] items-center justify-between gap-4">
+          <Link href="/" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" aria-label="Alerte Résidence CI — accueil">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-mark.png" alt="Alerte Résidence CI" className="h-10 w-auto" />
+          </Link>
 
-          <div className="h-px bg-slate-100 my-2" />
+          <nav aria-label="Navigation principale" className="flex items-center gap-1 p-1 rounded-full bg-sand-100 border border-sand-200/70">
+            {tabs.map((tab) => {
+              const active = isActive(tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition-all duration-200',
+                    active
+                      ? 'bg-white text-brand-800 shadow-[0_1px_2px_rgba(15,23,42,0.08),0_4px_10px_-4px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/60',
+                  )}
+                >
+                  <tab.icon className={cn('w-4 h-4', active ? 'text-brand-600' : 'text-slate-400')} strokeWidth={1.75} aria-hidden />
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-          {!user && (
-            <div className="space-y-1">
-              <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Créer un compte</p>
-              <Link href="/inscription?type=client" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-                Compte client (voyageur / résident temporaire)
+          <div className="flex items-center gap-3">
+            <LanguageSwitch language={language} setLanguage={setLanguage} />
+
+            {isHost && (
+              <Link href="/proprietaire/annonces/nouvelle" className="btn-accent px-4 py-2 text-[13px] rounded-full">
+                <Plus className="w-4 h-4" aria-hidden /> Publier
               </Link>
-              <Link href="/inscription?type=proprietaire" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-                Compte propriétaire
-              </Link>
-              <Link href="/inscription?type=agence" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-                Compte agence
-              </Link>
-              <div className="h-px bg-slate-100 my-2" />
+            )}
+
+            <div className="relative" ref={accountRef}>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all"
+                >
+                  <span className="w-8 h-8 rounded-full bg-brand-700 text-white text-xs font-medium flex items-center justify-center">{initial}</span>
+                  <span className="text-[13px] font-medium text-slate-800 max-w-[120px] truncate">{user.fullName.split(' ')[0]}</span>
+                  <ChevronDown className={cn('w-3.5 h-3.5 text-slate-400 transition-transform', accountOpen && 'rotate-180')} aria-hidden />
+                </button>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <Link href="/connexion" className="px-3.5 py-2 rounded-full text-[13px] font-medium text-slate-700 hover:bg-slate-100 transition-colors">
+                    Connexion
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setAccountOpen((v) => !v)}
+                    aria-expanded={accountOpen}
+                    aria-haspopup="menu"
+                    className="btn-primary px-4 py-2 text-[13px] rounded-full"
+                  >
+                    Créer un compte
+                    <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', accountOpen && 'rotate-180')} aria-hidden />
+                  </button>
+                </div>
+              )}
+
+              {accountOpen && (
+                <div role="menu" className="absolute right-0 top-[calc(100%+10px)] w-72 bg-white border border-slate-200/80 rounded-2xl shadow-card-hover p-2 animate-fade-in">
+                  {user ? (
+                    <>
+                      <div className="px-3 py-2.5">
+                        <p className="text-sm font-medium text-slate-900 truncate">{user.fullName}</p>
+                        <p className="text-xs text-slate-500">{roleLabel(user.role)}</p>
+                      </div>
+                      <div className="h-px bg-slate-100 my-1" />
+                      {secondary.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          role="menuitem"
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-sand-100 hover:text-slate-900 transition-colors"
+                        >
+                          <item.icon className="w-4 h-4 text-slate-400" strokeWidth={1.75} aria-hidden />
+                          {item.href === '/compte' ? 'Mon compte' : item.label}
+                        </Link>
+                      ))}
+                      <div className="h-px bg-slate-100 my-1" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={logout}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-coast-600 hover:bg-coast-50 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden /> Se déconnecter
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="px-3 pt-2 pb-1.5 text-xs text-slate-500">Quel compte souhaitez-vous créer ?</p>
+                      {ACCOUNT_TYPES.map((type) => (
+                        <AccountTypeLink key={type.href} type={type} />
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
-          )}
-
-          <Link href="/abonnement" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-            <CreditCard className="w-4 h-4 text-brand-600" /> Espace Pro
-          </Link>
-          <Link href="/questions-frequentes" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-            <HelpCircle className="w-4 h-4 text-brand-600" /> Questions fréquentes
-          </Link>
-          <Link href="/nous-contacter" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100">
-            <Mail className="w-4 h-4 text-brand-600" /> Nous contacter
-          </Link>
-
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 w-full text-left"
-          >
-            {language === 'fr' ? 'English' : 'Français'}
-          </button>
-
-          {!user && (
-            <div className="pt-3 border-t border-slate-200 grid grid-cols-1 gap-2">
-              <Link
-                href="/connexion"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-center py-2 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700"
-              >
-                Connexion
-              </Link>
-            </div>
-          )}
-
-          {user && (
-            <button
-              onClick={() => {
-                logout();
-                setMobileMenuOpen(false);
-              }}
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-coast-600 hover:bg-coast-50 w-full text-left"
-            >
-              <LogOut className="w-4 h-4" /> Se déconnecter
-            </button>
-          )}
+          </div>
         </div>
+      </header>
+
+      {/* ───── Téléphone : barre d'onglets ───── */}
+      {!isFocusRoute && (
+        <nav
+          aria-label="Navigation principale"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${bottomTabs.length}, minmax(0, 1fr))` }}>
+            {bottomTabs.map((tab) => {
+              const active = isActive(tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className="flex flex-col items-center justify-center gap-1 focus:outline-none active:bg-sand-100/70"
+                >
+                  <span className={cn('flex items-center justify-center w-14 h-7 rounded-full transition-colors duration-200', active ? 'bg-brand-50 text-brand-700' : 'text-slate-500')}>
+                    {tab.href === '/compte' && user ? (
+                      <span className={cn('w-6 h-6 rounded-full text-[10px] font-medium flex items-center justify-center', active ? 'bg-brand-700 text-white' : 'bg-slate-200 text-slate-700')}>
+                        {initial}
+                      </span>
+                    ) : (
+                      <tab.icon className="w-5 h-5" strokeWidth={active ? 2 : 1.75} aria-hidden />
+                    )}
+                  </span>
+                  <span className={cn('text-[10.5px] leading-none', active ? 'text-brand-800 font-medium' : 'text-slate-500')}>{tab.short || tab.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       )}
-    </header>
+    </>
+  );
+}
+
+export function LanguageSwitch({ language, setLanguage }: { language: 'fr' | 'en'; setLanguage: (lang: 'fr' | 'en') => void }) {
+  return (
+    <div className="inline-flex items-center rounded-full border border-slate-200 p-0.5 text-[11px] font-medium" role="group" aria-label="Langue">
+      {(['fr', 'en'] as const).map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          onClick={() => setLanguage(lang)}
+          aria-pressed={language === lang}
+          className={cn('px-2.5 py-1 rounded-full uppercase transition-colors', language === lang ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900')}
+        >
+          {lang}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function AccountTypeLink({ type }: { type: (typeof ACCOUNT_TYPES)[number] }) {
+  return (
+    <Link href={type.href} role="menuitem" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-sand-100 transition-colors">
+      <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+        <type.icon className="w-4 h-4" strokeWidth={1.75} aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-slate-900">{type.label}</span>
+        <span className="block text-xs text-slate-500">{type.hint}</span>
+      </span>
+    </Link>
   );
 }

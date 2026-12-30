@@ -14,13 +14,15 @@ import { Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 import { StorageService } from './storage.service';
-import { Public } from '../../common/decorators';
+import { Public, Roles } from '../../common/decorators';
+import { UserRole } from '@alerte-residence/shared';
 
 @Controller('storage')
 export class StorageController {
   constructor(private readonly storageService: StorageService) {}
 
-  @Public()
+  // Réservé aux comptes qui publient des annonces : jamais d'envoi de fichier anonyme.
+  @Roles(UserRole.OWNER, UserRole.AGENCY_STAFF, UserRole.ADMIN)
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
   async uploadFile(@UploadedFile() file: Express.Multer.File) {
@@ -40,6 +42,8 @@ export class StorageController {
       throw new NotFoundException('Fichier introuvable.');
     }
 
+    // Le navigateur ne doit jamais réinterpréter un fichier envoyé (ex. HTML déguisé en image).
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.sendFile(filePath);
   }
 }

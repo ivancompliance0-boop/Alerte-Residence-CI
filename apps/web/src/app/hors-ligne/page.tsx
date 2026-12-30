@@ -12,7 +12,7 @@ export default function HorsLignePage() {
       </div>
 
       <div className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+        <h1 className="text-2xl sm:text-[1.75rem] leading-tight text-slate-900 dark:text-white">
           Vous êtes hors-ligne
         </h1>
         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">

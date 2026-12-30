@@ -22,9 +22,15 @@ export class MetricsService {
     const confirmedBookings = await bookingRepo.count({ where: { status: BookingStatus.CONFIRMED } });
     const completedBookings = await bookingRepo.count({ where: { status: BookingStatus.COMPLETED } });
 
-    const activeSubscriptions = await subRepo.count({
-      where: { status: SubscriptionStatus.ACTIVE },
-    });
+    // Un renouvellement ouvre un nouvel abonnement sans clore le précédent :
+    // on compte les titulaires d'une formule en cours, pas les lignes.
+    const activeRow = await subRepo
+      .createQueryBuilder('s')
+      .select('COUNT(DISTINCT COALESCE(s.organizationId, s.userId))', 'count')
+      .where('s.status = :status', { status: SubscriptionStatus.ACTIVE })
+      .andWhere('s.endsAt > :now', { now: new Date() })
+      .getRawOne<{ count: string }>();
+    const activeSubscriptions = parseInt(activeRow?.count ?? '0', 10);
 
     const totalRevenueResult = await payRepo
       .createQueryBuilder('p')

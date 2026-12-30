@@ -42,14 +42,11 @@ function RapportsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="glass-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-200/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-            <BarChart3 className="w-5 h-5" />
-          </div>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900">Rapports de suivi</h1>
-            <p className="text-xs text-slate-500">Génération automatisée hebdomadaire — formule Pro Golden</p>
+            <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Rapports de suivi</h1>
+            <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">Génération automatisée hebdomadaire — formule Pro Golden</p>
           </div>
         </div>
         {!notEligible && (
@@ -81,22 +78,22 @@ function RapportsContent() {
           {reports.map((r) => (
             <div key={r.id} className="glass-card p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                   <CalendarRange className="w-3.5 h-3.5" />
                   {formatDateOnlyFr(r.periodStart)} → {formatDateOnlyFr(r.periodEnd)}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <p className="text-lg font-black text-slate-900">{r.totalBookings}</p>
+                  <p className="text-lg font-semibold text-slate-900">{r.totalBookings}</p>
                   <p className="text-[10px] text-slate-500">Réservations</p>
                 </div>
                 <div>
-                  <p className="text-lg font-black text-brand-600">{formatCfa(r.totalRevenueCfa)}</p>
+                  <p className="text-lg font-semibold text-brand-600">{formatCfa(r.totalRevenueCfa)}</p>
                   <p className="text-[10px] text-slate-500">Revenus</p>
                 </div>
                 <div>
-                  <p className="text-lg font-black text-slate-900 flex items-center justify-center gap-1">
+                  <p className="text-lg font-semibold text-slate-900 flex items-center justify-center gap-1">
                     <TrendingUp className="w-3.5 h-3.5 text-brand-600" />
                     {r.occupancyRate}%
                   </p>
@@ -108,7 +105,7 @@ function RapportsContent() {
                   {r.byProperty.map((p: any) => (
                     <div key={p.propertyId} className="flex items-center justify-between text-xs text-slate-600">
                       <span className="truncate">{p.title}</span>
-                      <span className="font-bold text-slate-800 shrink-0 ml-2">{formatCfa(p.revenueCfa)}</span>
+                      <span className="font-semibold text-slate-800 shrink-0 ml-2">{formatCfa(p.revenueCfa)}</span>
                     </div>
                   ))}
                 </div>

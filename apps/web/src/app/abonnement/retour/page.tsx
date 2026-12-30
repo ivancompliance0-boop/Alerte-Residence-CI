@@ -1,132 +1,249 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CheckCircle2, XCircle, Loader2, Sparkles, ArrowRight, RefreshCw } from 'lucide-react';
+import { ArrowRight, Check, Loader2, RefreshCw, X } from 'lucide-react';
 import { apiRequest } from '../../../lib/auth/api';
 import { useAuth } from '../../../lib/auth/context';
-import { formatCfa } from '../../../lib/utils';
+import { RequireAuth } from '../../../components/RequireAuth';
+import { formatCfa, formatDateOnlyFr } from '../../../lib/utils';
+import { paymentMethodLabel, type PaymentSummary } from '../../../lib/payments';
 
-function RetourContent() {
+/** Intervalle entre deux vérifications et durée maximale de l'attente automatique. */
+const POLL_MS = 3500;
+const MAX_WAIT_MS = 3 * 60 * 1000;
+
+/**
+ * Écran de suivi d'un paiement.
+ * L'état affiché vient toujours du serveur, qui le tient de la notification (webhook)
+ * de l'agrégateur de paiement : l'écran interroge le serveur jusqu'à la décision finale.
+ */
+function PaymentTracker() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const { refreshUser } = useAuth();
 
-  const ref = searchParams?.get('ref') || `ARCI_${Date.now()}`;
-  const amount = parseInt(searchParams?.get('amount') || '25000', 10);
-  const plan = searchParams?.get('plan') || 'syndic_residence';
+  const reference = searchParams?.get('ref') || '';
   const isMock = searchParams?.get('mock') === '1';
 
+  const [payment, setPayment] = useState<PaymentSummary | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [simulating, setSimulating] = useState(false);
-  const [resultStatus, setResultStatus] = useState<'pending' | 'success' | 'failed'>('pending');
-  const [msg, setMsg] = useState<string | null>(null);
+  const startedAt = useRef(Date.now());
+  const settled = useRef(false);
 
-  const handleSimulate = async (success: boolean) => {
+  const check = useCallback(async () => {
+    if (!reference) {
+      setNotFound(true);
+      return true;
+    }
+    try {
+      const data = await apiRequest<PaymentSummary>(`/payments/${encodeURIComponent(reference)}`);
+      setPayment(data);
+      setNotFound(false);
+      if (data.status !== 'pending') {
+        if (!settled.current) {
+          settled.current = true;
+          if (data.status === 'success') refreshUser().catch(() => undefined);
+        }
+        return true;
+      }
+    } catch (err: any) {
+      if (err?.status === 404 || err?.status === 403) {
+        setNotFound(true);
+        return true;
+      }
+      // Coupure réseau passagère : on réessaie au prochain passage
+    }
+    return false;
+  }, [reference, refreshUser]);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    startedAt.current = Date.now();
+    setTimedOut(false);
+
+    const loop = async () => {
+      const done = await check();
+      if (stopped || done) return;
+      if (Date.now() - startedAt.current > MAX_WAIT_MS) {
+        setTimedOut(true);
+        return;
+      }
+      timer = setTimeout(loop, POLL_MS);
+    };
+    loop();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [check]);
+
+  const retry = () => {
+    startedAt.current = Date.now();
+    setTimedOut(false);
+    check();
+  };
+
+  const simulate = async (success: boolean) => {
     setSimulating(true);
     try {
       await apiRequest('/payments/mock/simulate', {
         method: 'POST',
-        body: JSON.stringify({
-          transactionReference: ref,
-          success,
-        }),
+        body: JSON.stringify({ transactionReference: reference, success }),
       });
-
-      await refreshUser();
-
-      setResultStatus(success ? 'success' : 'failed');
-      setMsg(
-        success
-          ? 'Paiement simulé avec succès ! Votre abonnement est immédiatement actif.'
-          : 'Paiement simulé comme refusé / annulé.',
-      );
-    } catch (err: any) {
-      setMsg(`Erreur : ${err.message}`);
+      await check();
+    } catch {
+      // l'état affiché reste celui du serveur
     } finally {
       setSimulating(false);
     }
   };
 
-  return (
-    <div className="max-w-xl mx-auto glass-panel p-8 text-center space-y-6 animate-enter">
-      {resultStatus === 'success' ? (
-        <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-glow">
-          <CheckCircle2 className="w-10 h-10" />
-        </div>
-      ) : resultStatus === 'failed' ? (
-        <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-          <XCircle className="w-10 h-10" />
-        </div>
-      ) : (
-        <div className="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto shadow-glow">
-          <Sparkles className="w-8 h-8 animate-pulse" />
-        </div>
-      )}
+  if (notFound) {
+    return (
+      <Card>
+        <StatusIcon state="failed" />
+        <h1 className="text-2xl text-slate-900">Paiement introuvable</h1>
+        <p className="text-[15px] text-slate-600">Ce paiement n&apos;existe pas ou n&apos;est pas rattaché à votre compte.</p>
+        <Link href="/abonnement?onglet=paiements" className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+          Voir mes paiements
+        </Link>
+      </Card>
+    );
+  }
 
+  if (!payment) {
+    return (
+      <Card>
+        <StatusIcon state="pending" />
+        <h1 className="text-2xl text-slate-900">Vérification…</h1>
+      </Card>
+    );
+  }
+
+  const isBoost = payment.kind === 'boost';
+  const state = payment.status === 'cancelled' ? 'failed' : payment.status;
+
+  const title =
+    payment.status === 'success'
+      ? 'Paiement confirmé'
+      : payment.status === 'cancelled'
+        ? 'Paiement annulé'
+        : payment.status === 'failed'
+          ? 'Paiement refusé'
+          : 'En attente de confirmation';
+
+  const message =
+    payment.status === 'success'
+      ? isBoost
+        ? 'Votre annonce est mise en avant.'
+        : payment.validUntil
+          ? `Votre formule est active jusqu'au ${formatDateOnlyFr(payment.validUntil)}.`
+          : 'Votre formule est active.'
+      : payment.status === 'pending'
+        ? timedOut
+          ? 'La confirmation tarde. Si vous avez validé le paiement, elle arrivera sous peu : rien ne sera débité deux fois.'
+          : 'Validez le paiement sur votre téléphone. Cet écran se met à jour tout seul.'
+        : payment.errorMessage || 'Aucun montant n\'a été encaissé.';
+
+  return (
+    <Card>
+      <StatusIcon state={state} />
       <div className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          {resultStatus === 'success'
-            ? 'Paiement Confirmé !'
-            : resultStatus === 'failed'
-            ? 'Paiement Non Validé'
-            : 'Confirmation du Paiement'}
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {msg || 'Transaction en cours de finalisation avec la passerelle Mobile Money.'}
+        <h1 className="text-2xl sm:text-3xl text-slate-900 text-balance">{title}</h1>
+        <p className="text-[15px] text-slate-600 leading-relaxed" aria-live="polite">
+          {message}
         </p>
       </div>
 
-      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-left space-y-1.5 font-mono">
-        <div className="flex justify-between text-slate-500">
-          <span>Référence :</span>
-          <span className="font-bold text-slate-800 dark:text-slate-200">{ref}</span>
-        </div>
-        <div className="flex justify-between text-slate-500">
-          <span>Montant :</span>
-          <span className="font-bold text-brand-600 dark:text-brand-400">{formatCfa(amount)}</span>
-        </div>
-      </div>
+      <dl className="rounded-2xl bg-sand-100 divide-y divide-sand-200/80 text-sm text-left">
+        <Line label={isBoost ? 'Achat' : 'Formule'} value={payment.label} />
+        <Line label="Montant" value={formatCfa(payment.amountCfa)} strong />
+        <Line label="Moyen" value={paymentMethodLabel(payment.paymentMethod)} />
+        <Line label="Référence" value={payment.transactionReference} mono />
+      </dl>
 
-      {/* Simulator buttons for sandbox & testing */}
-      {isMock && resultStatus === 'pending' && (
-        <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-3">
-          <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-            🧪 Simulateur de Passerelle de Paiement (Dev / Sandbox)
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            <button
-              onClick={() => handleSimulate(true)}
-              disabled={simulating}
-              className="btn-primary text-xs"
-            >
-              {simulating ? <Loader2 className="w-4 h-4 animate-spin" /> : '✓ Simuler un Paiement Réussi'}
+      {payment.status === 'pending' && isMock && (
+        <div className="rounded-2xl border border-dashed border-slate-300 p-4 space-y-3 text-left">
+          <p className="text-[13px] text-slate-500">Mode test : simulez la réponse de l&apos;agrégateur.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => simulate(true)} disabled={simulating} className="btn-primary py-3 rounded-xl">
+              {simulating ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : 'Accepter'}
             </button>
-            <button
-              onClick={() => handleSimulate(false)}
-              disabled={simulating}
-              className="btn-secondary text-xs text-rose-600"
-            >
-              Simuler un Échec
+            <button type="button" onClick={() => simulate(false)} disabled={simulating} className="btn-secondary py-3 rounded-xl">
+              Refuser
             </button>
           </div>
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-        <Link href="/tableau-de-bord" className="btn-primary w-full sm:w-auto">
-          Accéder au tableau de bord
-          <ArrowRight className="w-4 h-4" />
+      {payment.status === 'pending' && timedOut && (
+        <button type="button" onClick={retry} className="btn-secondary w-full py-3.5 rounded-xl text-[15px]">
+          <RefreshCw className="w-4 h-4" aria-hidden /> Vérifier à nouveau
+        </button>
+      )}
+
+      {payment.status === 'success' && (
+        <Link href={isBoost ? '/proprietaire/annonces' : '/proprietaire/annonces/nouvelle'} className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+          {isBoost ? 'Voir mes annonces' : 'Publier une annonce'} <ArrowRight className="w-4 h-4" aria-hidden />
         </Link>
-        <Link href="/" className="btn-secondary w-full sm:w-auto">
-          Retour à l&apos;accueil
+      )}
+
+      {(payment.status === 'failed' || payment.status === 'cancelled') && (
+        <Link href={isBoost ? '/proprietaire/annonces' : '/abonnement'} className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+          Réessayer
         </Link>
-      </div>
+      )}
+
+      <Link href="/abonnement?onglet=paiements" className="block text-sm text-slate-500 hover:text-slate-900">
+        Voir mes paiements
+      </Link>
+    </Card>
+  );
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return <div className="max-w-md mx-auto rounded-3xl bg-white border border-slate-200/80 shadow-card p-6 sm:p-8 text-center space-y-6 animate-enter">{children}</div>;
+}
+
+function StatusIcon({ state }: { state: 'pending' | 'success' | 'failed' }) {
+  if (state === 'success') {
+    return (
+      <span className="w-16 h-16 rounded-full bg-brand-600 text-white flex items-center justify-center mx-auto">
+        <Check className="w-8 h-8" strokeWidth={2} aria-hidden />
+      </span>
+    );
+  }
+  if (state === 'failed') {
+    return (
+      <span className="w-16 h-16 rounded-full bg-coast-50 text-coast-600 flex items-center justify-center mx-auto">
+        <X className="w-8 h-8" strokeWidth={2} aria-hidden />
+      </span>
+    );
+  }
+  return (
+    <span className="relative w-16 h-16 flex items-center justify-center mx-auto">
+      <span className="absolute inset-0 rounded-full border-[3px] border-sand-200" aria-hidden />
+      <span className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-brand-600 animate-spin" aria-hidden />
+      <span className="w-2 h-2 rounded-full bg-brand-600" aria-hidden />
+    </span>
+  );
+}
+
+function Line({ label, value, strong, mono }: { label: string; value: string; strong?: boolean; mono?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+      <dt className="text-slate-500 shrink-0">{label}</dt>
+      <dd className={`min-w-0 truncate text-right ${strong ? 'font-medium text-slate-900' : 'text-slate-800'} ${mono ? 'font-mono text-xs' : ''}`}>{value}</dd>
     </div>
   );
 }
 
-export default function AbonnementRetourPage() {
+export default function PaymentReturnPage() {
   return (
     <Suspense
       fallback={
@@ -135,7 +252,9 @@ export default function AbonnementRetourPage() {
         </div>
       }
     >
-      <RetourContent />
+      <RequireAuth>
+        <PaymentTracker />
+      </RequireAuth>
     </Suspense>
   );
 }

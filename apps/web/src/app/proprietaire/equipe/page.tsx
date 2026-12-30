@@ -65,13 +65,10 @@ function EquipeContent() {
 
   return (
     <div className="space-y-6">
-      <div className="glass-card p-6 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-          <Users className="w-5 h-5" />
-        </div>
+      <div className="pb-5 sm:pb-6 border-b border-slate-200/80">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900">Équipe de l&apos;agence</h1>
-          <p className="text-xs text-slate-500">Réservé au Manager — formule Pro Argent et supérieure</p>
+          <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Équipe de l&apos;agence</h1>
+          <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1.5">Réservé au Manager — formule Pro Argent et supérieure</p>
         </div>
       </div>
 
@@ -81,7 +78,7 @@ function EquipeContent() {
         <>
           {createdMember && (
             <div className="glass-card p-5 border-brand-300 bg-brand-50/60 space-y-2">
-              <p className="text-xs font-bold text-brand-800 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-brand-800 flex items-center gap-1.5">
                 <KeyRound className="w-4 h-4" /> Compte créé pour {createdMember.email}
               </p>
               <p className="text-xs text-slate-600">Mot de passe temporaire (à communiquer une seule fois, non récupérable ensuite) :</p>
@@ -97,7 +94,7 @@ function EquipeContent() {
           )}
 
           <div className="glass-panel p-6 space-y-4 max-w-lg">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <h2 className="text-xl sm:text-2xl text-slate-900 flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-brand-600" /> Ajouter un membre
             </h2>
             {errorMsg && <p className="text-xs text-coast-700 bg-coast-50 border border-coast-200 rounded-lg p-2.5">{errorMsg}</p>}
@@ -121,7 +118,7 @@ function EquipeContent() {
           </div>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">Membres ({members.length})</h2>
+            <h2 className="text-xl sm:text-2xl text-slate-900">Membres ({members.length})</h2>
             {isLoading ? (
               <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-brand-600" /></div>
             ) : (
@@ -129,10 +126,10 @@ function EquipeContent() {
                 {members.map((m) => (
                   <div key={m.id} className="p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-slate-900">{m.fullName}</p>
+                      <p className="text-sm font-semibold text-slate-900">{m.fullName}</p>
                       <p className="text-xs text-slate-500">{m.email}</p>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-600">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-600">
                       {m.agencyRole === 'manager' ? 'Manager' : 'Membre'}
                     </span>
                   </div>

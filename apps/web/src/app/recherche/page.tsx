@@ -1,154 +1,222 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { MapPin, Users, Search, BedDouble, Loader2, SlidersHorizontal, Star } from 'lucide-react';
+import React, { useEffect, useRef, useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CalendarDays, Loader2, Search, SlidersHorizontal, Users } from 'lucide-react';
+import { CI_CITIES, cityOfCommune } from '@alerte-residence/shared';
 import { apiRequest } from '../../lib/auth/api';
-import { formatCfa } from '../../lib/utils';
-import { useDictionary } from '../../lib/i18n/context';
+import { PropertyCard } from '../../components/PropertyCard';
+import { TypeTabs, type TypeFilter } from '../../components/TypeTabs';
+import { CityFilter } from '../../components/CityFilter';
+import { Sheet } from '../../components/Sheet';
+import { StayFields, shortDates } from '../../components/StayFields';
+import { useDictionary, useLanguage } from '../../lib/i18n/context';
 import { rechercheDictionary } from '../../lib/i18n/dictionaries/recherche';
-import { CI_COMMUNES } from '@alerte-residence/shared';
+
+interface Filters {
+  city: string;
+  commune: string;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  type: TypeFilter;
+}
+
+const knownCity = (name: string) => CI_CITIES.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.name || '';
 
 function RechercheContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const t = useDictionary(rechercheDictionary);
+  const { language } = useLanguage();
 
-  const [commune, setCommune] = useState(searchParams?.get('commune') || '');
-  const [checkIn, setCheckIn] = useState(searchParams?.get('checkIn') || '');
-  const [checkOut, setCheckOut] = useState(searchParams?.get('checkOut') || '');
-  const [guests, setGuests] = useState(parseInt(searchParams?.get('guests') || '2', 10));
+  const [filters, setFilters] = useState<Filters>(() => {
+    const commune = searchParams?.get('commune') || '';
+    // Une commune seule (ancien lien) suffit à retrouver sa ville
+    const city = knownCity(searchParams?.get('city') || '') || (commune ? knownCity(cityOfCommune(commune)) : '');
+    const isOwnCity = city && city.toLowerCase() === commune.toLowerCase();
+    return {
+      city,
+      commune: isOwnCity ? '' : commune,
+      checkIn: searchParams?.get('checkIn') || '',
+      checkOut: searchParams?.get('checkOut') || '',
+      guests: Math.max(1, parseInt(searchParams?.get('guests') || '2', 10) || 2),
+      type: 'all',
+    };
+  });
+  // Brouillon des dates et voyageurs, appliqué au clic sur « Rechercher »
+  const [draft, setDraft] = useState({ checkIn: filters.checkIn, checkOut: filters.checkOut, guests: filters.guests });
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const [results, setResults] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  const runSearch = () => {
+  // Seule la réponse de la dernière recherche lancée est affichée
+  const lastRequest = useRef(0);
+
+  useEffect(() => {
+    const requestId = ++lastRequest.current;
+    const isLatest = () => requestId === lastRequest.current;
     setIsLoading(true);
+
     const params = new URLSearchParams();
-    if (commune) params.set('commune', commune);
-    if (checkIn) params.set('checkIn', checkIn);
-    if (checkOut) params.set('checkOut', checkOut);
-    if (guests) params.set('guests', String(guests));
+    if (filters.commune) params.set('commune', filters.commune);
+    else if (filters.city) params.set('city', filters.city);
+    if (filters.checkIn) params.set('checkIn', filters.checkIn);
+    if (filters.checkOut) params.set('checkOut', filters.checkOut);
+    if (filters.guests) params.set('guests', String(filters.guests));
+
+    // L'adresse de la page suit les filtres : on peut la partager ou revenir en arrière
+    const shareable = new URLSearchParams(params);
+    if (filters.commune && filters.city) shareable.set('city', filters.city);
+    router.replace(`/recherche?${shareable.toString()}`, { scroll: false });
+
+    if (filters.type !== 'all') params.set('type', filters.type);
     params.set('limit', '24');
 
     apiRequest(`/properties?${params.toString()}`)
       .then((data) => {
+        if (!isLatest()) return;
         setResults(data.items || []);
         setTotal(data.total || 0);
       })
       .catch(() => {
+        if (!isLatest()) return;
         setResults([]);
         setTotal(0);
       })
-      .finally(() => setIsLoading(false));
-  };
-
-  useEffect(() => {
-    runSearch();
+      .finally(() => isLatest() && setIsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filters]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    runSearch();
+  const applyDraft = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setFilters((f) => ({ ...f, ...draft }));
+    setSheetOpen(false);
   };
+
+  const place = filters.commune || filters.city;
+  const dates = shortDates(filters.checkIn, filters.checkOut, language);
+
+  const field = 'bg-white px-4 py-2.5 flex items-center gap-3 focus-within:bg-sand-50';
+  const fieldLabel = 'block text-[11px] text-slate-500';
+  const fieldInput = 'w-full bg-transparent text-sm text-slate-900 outline-none';
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="glass-panel p-4 flex flex-col lg:flex-row items-stretch gap-2">
-        <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-          <MapPin className="w-4 h-4 text-brand-600 shrink-0" />
-          <select value={commune} onChange={(e) => setCommune(e.target.value)} className="w-full bg-transparent text-sm outline-none">
-            <option value="">{t.allCommunes}</option>
-            {CI_COMMUNES.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-[1.6rem] leading-tight sm:text-4xl text-slate-900 truncate">
+            <span className="lg:hidden">{place || t.titleShort}</span>
+            <span className="hidden lg:inline">{place ? t.titleIn(place) : t.title}</span>
+          </h1>
+          <p className="text-sm text-slate-500" aria-live="polite">
+            {isLoading ? t.searching : t.resultsFound(total)}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-          <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className="bg-transparent text-sm outline-none" />
-        </div>
+        {/* Téléphone : dates et voyageurs dans un panneau */}
+        <button
+          type="button"
+          onClick={() => {
+            setDraft({ checkIn: filters.checkIn, checkOut: filters.checkOut, guests: filters.guests });
+            setSheetOpen(true);
+          }}
+          className="lg:hidden shrink-0 inline-flex items-center gap-2 pl-3.5 pr-4 py-2.5 rounded-full bg-white border border-slate-200 text-[13px] text-slate-800 shadow-card"
+        >
+          <SlidersHorizontal className="w-4 h-4 text-brand-700" strokeWidth={1.75} aria-hidden />
+          <span className="max-w-[9.5rem] truncate">
+            {dates || t.anyDates} · {filters.guests}
+          </span>
+          <Users className="w-3.5 h-3.5 text-slate-400 -ml-1" strokeWidth={1.75} aria-hidden />
+        </button>
+      </div>
 
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-          <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="bg-transparent text-sm outline-none" />
-        </div>
+      <CityFilter
+        city={filters.city}
+        commune={filters.commune}
+        onChange={({ city, commune }) => setFilters((f) => ({ ...f, city, commune }))}
+        allLabel={t.allCities}
+        allCommunesLabel={t.allCommunes}
+        label={t.where}
+      />
 
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 lg:w-36">
-          <Users className="w-4 h-4 text-brand-600 shrink-0" />
-          <input
-            type="number"
-            min={1}
-            max={20}
-            value={guests}
-            onChange={(e) => setGuests(parseInt(e.target.value, 10) || 1)}
-            className="w-full bg-transparent text-sm outline-none"
-          />
+      {/* Ordinateur : dates et voyageurs dans une barre */}
+      <form onSubmit={applyDraft} className="hidden lg:flex rounded-3xl bg-white border border-slate-200/80 shadow-card p-2.5 gap-2.5 max-w-3xl">
+        <div className="flex-1 grid grid-cols-[1fr_1fr_0.8fr] gap-px rounded-2xl overflow-hidden bg-slate-200/80 border border-slate-200/80">
+          <label className={field}>
+            <CalendarDays className="w-4 h-4 text-brand-600 shrink-0" strokeWidth={1.75} aria-hidden />
+            <span className="flex-1 min-w-0">
+              <span className={fieldLabel}>{t.arrival}</span>
+              <input type="date" value={draft.checkIn} onChange={(e) => setDraft((d) => ({ ...d, checkIn: e.target.value }))} className={fieldInput} />
+            </span>
+          </label>
+          <label className={field}>
+            <span className="flex-1 min-w-0">
+              <span className={fieldLabel}>{t.departure}</span>
+              <input type="date" value={draft.checkOut} min={draft.checkIn || undefined} onChange={(e) => setDraft((d) => ({ ...d, checkOut: e.target.value }))} className={fieldInput} />
+            </span>
+          </label>
+          <label className={field}>
+            <Users className="w-4 h-4 text-brand-600 shrink-0" strokeWidth={1.75} aria-hidden />
+            <span className="flex-1 min-w-0">
+              <span className={fieldLabel}>{t.travellers}</span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={draft.guests}
+                onChange={(e) => setDraft((d) => ({ ...d, guests: Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)) }))}
+                className={fieldInput}
+              />
+            </span>
+          </label>
         </div>
-
-        <button type="submit" className="btn-accent px-6 py-2.5 justify-center">
-          <Search className="w-4 h-4" />
+        <button type="submit" className="btn-primary px-7 rounded-2xl text-[15px]">
+          <Search className="w-4 h-4" aria-hidden />
           {t.filter}
         </button>
       </form>
 
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          <SlidersHorizontal className="w-4 h-4 inline mr-1.5 text-brand-600" />
-          {isLoading ? t.searching : t.resultsFound(total)}
-        </p>
-      </div>
+      <TypeTabs value={filters.type} onChange={(type) => setFilters((f) => ({ ...f, type }))} label={t.types} />
 
       {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="rounded-2xl sm:rounded-3xl aspect-[3/4] sm:aspect-[4/5] animate-pulse bg-sand-100" />
+          ))}
         </div>
       ) : results.length === 0 ? (
-        <div className="glass-card p-10 text-center text-sm text-slate-500">
-          {t.noResults}
+        <div className="rounded-3xl border border-dashed border-slate-300 p-10 text-center space-y-1">
+          <p className="text-[15px] text-slate-700">{t.noResults}</p>
+          <p className="text-sm text-slate-500">{t.noResultsHint}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {results.map((p) => (
-            <Link
-              key={p.id}
-              href={`/logement/${p.id}`}
-              className="glass-card overflow-hidden group hover:shadow-glow transition-all"
-            >
-              <div className="h-40 bg-slate-200 dark:bg-slate-800 overflow-hidden relative">
-                {p.photos?.[0]?.url ? (
-                  <img src={p.photos[0].url} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400">
-                    <BedDouble className="w-8 h-8" />
-                  </div>
-                )}
-                {p.isBoosted && (
-                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ivory-500 text-slate-900">
-                    <Star className="w-3 h-3" /> En vedette
-                  </span>
-                )}
-              </div>
-              <div className="p-4 space-y-1.5">
-                <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                  <MapPin className="w-3 h-3" />
-                  {p.commune}
-                </div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.title}</h3>
-                <p className="text-[11px] text-slate-500">
-                  {p.bedrooms} {t.bedroomsShort} · {p.maxGuests} {t.guestsMax}
-                </p>
-                <p className="text-sm font-black text-brand-600 dark:text-brand-400">
-                  {formatCfa(p.pricePerNightCfa)} <span className="text-[11px] font-medium text-slate-400">{t.perNight}</span>
-                </p>
-              </div>
-            </Link>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+          {results.map((p, i) => (
+            <PropertyCard key={p.id} property={p} index={i} />
           ))}
         </div>
       )}
+
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={t.filtersTitle}
+        footer={
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setDraft({ checkIn: '', checkOut: '', guests: 2 })} className="px-3 py-3 text-sm text-slate-600 underline underline-offset-4">
+              {t.reset}
+            </button>
+            <button type="button" onClick={() => applyDraft()} className="btn-primary flex-1 py-3.5 rounded-xl text-[15px]">
+              {t.apply}
+            </button>
+          </div>
+        }
+      >
+        <StayFields {...draft} onChange={(next) => setDraft((d) => ({ ...d, ...next }))} labels={{ arrival: t.arrival, departure: t.departure, travellers: t.travellers }} />
+      </Sheet>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
 import { Public, CurrentUser, Roles } from '../../common/decorators';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   CreatePropertySchema,
@@ -110,8 +111,9 @@ export class PropertiesController {
   }
 
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
-  async getById(@Param('id') id: string) {
-    return this.propertiesService.findById(id);
+  async getById(@Param('id') id: string, @CurrentUser() viewer: any) {
+    return this.propertiesService.findVisibleById(id, viewer);
   }
 }

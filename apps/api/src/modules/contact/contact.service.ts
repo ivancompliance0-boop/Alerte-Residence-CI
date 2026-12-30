@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ContactMessage } from '../../database/entities';
 import { ContactMessageDto } from '@alerte-residence/shared';
@@ -23,5 +23,13 @@ export class ContactService {
 
   async findAll() {
     return this.dataSource.getRepository(ContactMessage).find({ order: { createdAt: 'DESC' } });
+  }
+
+  async setHandled(id: string, handled: boolean) {
+    const repo = this.dataSource.getRepository(ContactMessage);
+    const message = await repo.findOne({ where: { id } });
+    if (!message) throw new NotFoundException('Message introuvable.');
+    message.handledAt = handled ? new Date() : null;
+    return repo.save(message);
   }
 }

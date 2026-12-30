@@ -2,14 +2,21 @@
 
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { Lock, Mail, User, Phone, Sparkles, AlertTriangle, Building2 } from 'lucide-react';
+import { BadgeCheck, Building2, KeyRound, Loader2, Luggage, Mail, MapPin, Phone, User } from 'lucide-react';
+import { CI_COMMUNES, UserRole, RegisterSchema } from '@alerte-residence/shared';
+import { AuthShell } from '../../components/AuthShell';
+import { Field, FormError, PasswordField } from '../../components/FormFields';
 import { useAuth } from '../../lib/auth/context';
 import { useDictionary } from '../../lib/i18n/context';
 import { authDictionary } from '../../lib/i18n/dictionaries/auth';
-import { UserRole, RegisterSchema } from '@alerte-residence/shared';
 
 type AccountType = 'client' | 'proprietaire' | 'agence';
+
+const TYPES: { key: AccountType; icon: typeof Luggage }[] = [
+  { key: 'client', icon: Luggage },
+  { key: 'proprietaire', icon: KeyRound },
+  { key: 'agence', icon: Building2 },
+];
 
 function InscriptionForm() {
   const router = useRouter();
@@ -17,10 +24,8 @@ function InscriptionForm() {
   const { register } = useAuth();
   const t = useDictionary(authDictionary).register;
 
-  const type: AccountType = (['client', 'proprietaire', 'agence'].includes(searchParams.get('type') || '')
-    ? (searchParams.get('type') as AccountType)
-    : 'client');
-
+  const requested = searchParams.get('type') || '';
+  const type: AccountType = (['client', 'proprietaire', 'agence'] as string[]).includes(requested) ? (requested as AccountType) : 'client';
   const role = type === 'agence' ? UserRole.AGENCY_STAFF : type === 'proprietaire' ? UserRole.OWNER : UserRole.TRAVELER;
 
   const [fullName, setFullName] = useState('');
@@ -34,7 +39,6 @@ function InscriptionForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const title = type === 'agence' ? t.titleAgence : type === 'proprietaire' ? t.titleProprietaire : t.titleClient;
   const subtitle = type === 'agence' ? t.subtitleAgence : type === 'proprietaire' ? t.subtitleProprietaire : t.subtitleClient;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -61,7 +65,7 @@ function InscriptionForm() {
     setIsLoading(true);
     try {
       await register(validation.data);
-      router.push('/');
+      router.push(type === 'client' ? '/' : '/proprietaire/annonces');
     } catch (err: any) {
       setErrorMsg(err.message || 'Échec de l\'inscription.');
     } finally {
@@ -70,135 +74,98 @@ function InscriptionForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-6 animate-enter">
-      <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center text-white mx-auto shadow-glow">
-          {type === 'agence' ? <Building2 className="w-7 h-7" /> : <Sparkles className="w-7 h-7" />}
+    <AuthShell title={t.titleClient} subtitle={subtitle} mode="register">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {/* Type de compte */}
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.accountType}>
+          {TYPES.map(({ key, icon: Icon }) => {
+            const active = type === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => router.replace(`/inscription?type=${key}`, { scroll: false })}
+                className={`flex flex-col items-center gap-1.5 py-3 rounded-2xl border text-[13px] font-medium transition-colors ${
+                  active ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${active ? 'text-brand-700' : 'text-slate-400'}`} strokeWidth={1.75} aria-hidden />
+                {t.types[key]}
+              </button>
+            );
+          })}
         </div>
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">{title}</h1>
-        <p className="text-xs text-slate-500">{subtitle}</p>
-      </div>
 
-      <div className="glass-panel p-6 sm:p-8 space-y-5">
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-coast-50 text-coast-800 border border-coast-200 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-coast-500 shrink-0" />
-            <span>{errorMsg}</span>
+        <FormError>{errorMsg}</FormError>
+
+        <Field label={t.fullName} icon={User} type="text" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Kouamé Jean" required />
+
+        <Field
+          label={t.email}
+          icon={Mail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="vous@exemple.ci"
+          required
+        />
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t.phone} icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0701020304" />
+          <div className="min-w-0">
+            <label htmlFor="commune" className="label-text">
+              {t.commune}
+            </label>
+            <div className="relative">
+              <MapPin className="w-[18px] h-[18px] text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} aria-hidden />
+              <select id="commune" value={commune} onChange={(e) => setCommune(e.target.value)} className="input-field pl-11 appearance-none">
+                {CI_COMMUNES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+        </div>
+
+        {type === 'agence' && (
+          <>
+            <Field label={t.agencyName} icon={Building2} type="text" autoComplete="organization" value={agencyName} onChange={(e) => setAgencyName(e.target.value)} placeholder="Riviera Conciergerie" required />
+            <Field
+              label={t.agencyLicenseNumber}
+              icon={BadgeCheck}
+              type="text"
+              value={agencyLicenseNumber}
+              onChange={(e) => setAgencyLicenseNumber(e.target.value)}
+              placeholder="MCU-2026-00123"
+              hint={t.licenseHint}
+              required
+            />
+          </>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="label-text">{t.fullName} *</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ex: Kouamé Jean"
-                required
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
+        <PasswordField
+          label={t.password}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          hint={t.passwordHint}
+          minLength={8}
+          required
+        />
 
-          <div>
-            <label className="label-text">{t.email} *</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre.email@exemple.ci"
-                required
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label-text">{t.phone}</label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Ex: 0701020304"
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="label-text">{t.commune}</label>
-            <input
-              type="text"
-              value={commune}
-              onChange={(e) => setCommune(e.target.value)}
-              placeholder="Ex: Cocody"
-              className="input-field"
-            />
-          </div>
-
-          {type === 'agence' && (
-            <>
-              <div>
-                <label className="label-text">{t.agencyName} *</label>
-                <input
-                  type="text"
-                  value={agencyName}
-                  onChange={(e) => setAgencyName(e.target.value)}
-                  placeholder="Ex: Riviera Conciergerie"
-                  required
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="label-text">{t.agencyLicenseNumber} *</label>
-                <input
-                  type="text"
-                  value={agencyLicenseNumber}
-                  onChange={(e) => setAgencyLicenseNumber(e.target.value)}
-                  placeholder="Ex: MCU-2026-00123"
-                  required
-                  className="input-field"
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="label-text">{t.password} *</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                minLength={8}
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
-
-          <button type="submit" disabled={isLoading} className="btn-accent w-full py-3 text-sm">
-            {isLoading ? t.submitting : t.submit}
-          </button>
-        </form>
-
-        <div className="text-center pt-2 text-xs text-slate-500">
-          {t.hasAccount}{' '}
-          <Link href="/connexion" className="font-bold text-brand-600 hover:underline">
-            {t.login}
-          </Link>
-        </div>
-      </div>
-    </div>
+        <button type="submit" disabled={isLoading} className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : t.submit}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
 

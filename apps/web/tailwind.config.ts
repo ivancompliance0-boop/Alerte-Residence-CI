@@ -6,6 +6,7 @@ const config: Config = {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/lib/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     extend: {
@@ -50,6 +51,13 @@ const config: Config = {
           800: '#7A2424',
           900: '#571919',
         },
+        // Sable — fonds doux qui accompagnent le vert de la marque
+        sand: {
+          50: '#FBF9F4',
+          100: '#F5F1E8',
+          200: '#EBE4D5',
+          300: '#DDD3BE',
+        },
         surface: {
           light: '#FBF9F4',
           card: '#ffffff',
@@ -59,10 +67,13 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        display: ['"Fraunces Variable"', 'Fraunces', 'Georgia', 'serif'],
+        sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out forwards',
+        enter: 'slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'sheet-up': 'sheetUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'pulse-subtle': 'pulseSubtle 2.5s infinite ease-in-out',
         'spin-slow': 'spin 12s linear infinite',
@@ -71,6 +82,10 @@ const config: Config = {
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
+        },
+        sheetUp: {
+          '0%': { transform: 'translateY(100%)' },
+          '100%': { transform: 'translateY(0)' },
         },
         slideUp: {
           '0%': { opacity: '0', transform: 'translateY(12px)' },
@@ -84,8 +99,11 @@ const config: Config = {
       boxShadow: {
         glass: '0 8px 32px 0 rgba(0, 0, 0, 0.08)',
         'glass-dark': '0 8px 32px 0 rgba(0, 0, 0, 0.37)',
-        glow: '0 0 20px -3px rgba(0, 105, 92, 0.35)',
-        'glow-amber': '0 0 20px -3px rgba(255, 198, 51, 0.45)',
+        // Ombres sobres : un relief léger plutôt qu'un halo coloré
+        glow: '0 6px 20px -8px rgba(0, 73, 64, 0.28)',
+        'glow-amber': '0 6px 18px -8px rgba(179, 125, 0, 0.35)',
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -6px rgba(15, 23, 42, 0.08)',
+        'card-hover': '0 2px 4px rgba(15, 23, 42, 0.05), 0 16px 32px -12px rgba(15, 23, 42, 0.18)',
       },
     },
   },

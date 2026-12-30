@@ -20,18 +20,11 @@ import {
   DEFAULT_ABIDJAN_CENTER,
   UserRole,
 } from '@alerte-residence/shared';
+import { AMENITY_KEYS } from '../../../../lib/amenities';
+import { AmenityBadge } from '../../../../components/AmenityBadge';
 
-const AMENITIES_OPTIONS = [
-  'wifi',
-  'climatisation',
-  'cuisine_equipee',
-  'parking',
-  'piscine',
-  'ascenseur',
-  'securite_24h',
-  'generateur',
-  'menage_inclus',
-];
+/** Équipements proposés, plus ceux déjà enregistrés sur l'annonce qui ne sont pas au catalogue. */
+const amenityOptions = (selected: string[]) => [...AMENITY_KEYS, ...selected.filter((a) => !AMENITY_KEYS.includes(a))];
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3001';
 
@@ -135,13 +128,10 @@ function NouvelleAnnonceContent() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-enter">
-      <div className="glass-card p-6 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-          <Building2 className="w-5 h-5" />
-        </div>
+      <div className="pb-5 sm:pb-6 border-b border-slate-200/80">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">Nouvelle annonce</h1>
-          <p className="text-xs text-slate-500">Étape {step} sur 3</p>
+          <h1 className="text-[1.75rem] leading-tight sm:text-4xl text-slate-900 dark:text-white">Nouvelle annonce</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">Étape {step} sur 3</p>
         </div>
       </div>
 
@@ -188,18 +178,18 @@ function NouvelleAnnonceContent() {
             <div>
               <label className="label-text">Équipements</label>
               <div className="flex flex-wrap gap-1.5">
-                {AMENITIES_OPTIONS.map((a) => (
+                {amenityOptions(amenities).map((a) => (
                   <button
                     key={a}
                     type="button"
                     onClick={() => toggleAmenity(a)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg border transition-colors ${
                       amenities.includes(a)
                         ? 'bg-brand-50 border-brand-500 text-brand-800 dark:bg-brand-950 dark:text-brand-300'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    {a.replace(/_/g, ' ')}
+                    <AmenityBadge amenityKey={a} compact />
                   </button>
                 ))}
               </div>

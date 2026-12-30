@@ -18,6 +18,11 @@
     "db:migrate": "pnpm --filter @alerte-residence/api migration:run",
     "db:seed": "pnpm --filter @alerte-residence/api seed"
   },
+  "pnpm": {
+    "overrides": {
+      "multer": "2.5.0"
+    }
+  },
   "devDependencies": {
     "prettier": "^3.3.3",
     "typescript": "^5.5.4"

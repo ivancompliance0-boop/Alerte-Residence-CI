@@ -63,7 +63,9 @@ export async function apiRequest<T = any>(
     } catch (e) {
       errorMsg = await response.text();
     }
-    throw new Error(errorMsg);
+    const error = new Error(Array.isArray(errorMsg) ? errorMsg.join(' ') : errorMsg) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();

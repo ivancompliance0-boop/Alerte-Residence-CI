@@ -44,6 +44,42 @@ export const CI_COMMUNES = [
   { name: 'Daloa', lat: 6.8774, lng: -6.4502 },
 ];
 
+// Villes de Côte d'Ivoire proposées à la recherche. Abidjan regroupe ses communes ;
+// les autres villes n'ont qu'une zone, qui porte leur nom.
+const ABIDJAN_COMMUNES = [
+  'Cocody',
+  'Plateau',
+  'Marcory',
+  'Yopougon',
+  'Treichville',
+  'Koumassi',
+  'Port-Bouët',
+  'Abobo',
+  'Adjamé',
+  'Attécoubé',
+  'Bingerville',
+  'Songon',
+];
+
+export const CI_CITIES: { name: string; communes: string[] }[] = [
+  { name: 'Abidjan', communes: ABIDJAN_COMMUNES },
+  ...CI_COMMUNES.filter((c) => !ABIDJAN_COMMUNES.includes(c.name)).map((c) => ({ name: c.name, communes: [c.name] })),
+];
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Communes couvertes par une ville. Une ville inconnue est traitée comme une commune. */
+export function communesOfCity(city: string): string[] {
+  const found = CI_CITIES.find((c) => sameName(c.name, city));
+  return found ? found.communes : [city.trim()];
+}
+
+/** Ville à laquelle appartient une commune (la commune elle-même si elle n'est rattachée à aucune). */
+export function cityOfCommune(commune: string): string {
+  const found = CI_CITIES.find((c) => c.communes.some((name) => sameName(name, commune)));
+  return found ? found.name : commune.trim();
+}
+
 /**
  * Vérifie si des coordonnées se situent en Côte d'Ivoire
  */

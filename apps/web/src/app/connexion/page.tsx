@@ -3,15 +3,24 @@
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldAlert, Lock, Mail, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { Building2, KeyRound, Loader2, Luggage, Mail } from 'lucide-react';
+import { AuthShell } from '../../components/AuthShell';
+import { Field, FormError, PasswordField } from '../../components/FormFields';
+import { safeRedirect } from '../../lib/utils';
 import { useAuth } from '../../lib/auth/context';
 import { useDictionary } from '../../lib/i18n/context';
 import { authDictionary } from '../../lib/i18n/dictionaries/auth';
 
+const DEMO_ACCOUNTS = [
+  { email: 'voyageur@example.ci', label: 'Voyageur', icon: Luggage },
+  { email: 'proprietaire@example.ci', label: 'Propriétaire', icon: KeyRound },
+  { email: 'agence@riviera-conciergerie.ci', label: 'Agence', icon: Building2 },
+];
+
 function ConnexionForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams?.get('redirect') || '/';
+  const redirectUrl = safeRedirect(searchParams?.get('redirect'));
   const { login } = useAuth();
   const t = useDictionary(authDictionary).login;
 
@@ -23,7 +32,7 @@ function ConnexionForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
-      setErrorMsg('Veuillez renseigner votre email et mot de passe.');
+      setErrorMsg('Veuillez renseigner votre e-mail et votre mot de passe.');
       return;
     }
 
@@ -40,120 +49,67 @@ function ConnexionForm() {
     }
   };
 
-  const setDemoAccount = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('MotDePasse2026!');
-  };
+  const showDemo = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === 'true';
 
   return (
-    <div className="max-w-md mx-auto space-y-6 animate-enter">
-      <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-700 via-brand-600 to-brand-400 flex items-center justify-center text-white mx-auto shadow-glow">
-          <ShieldAlert className="w-7 h-7" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          {t.title}
-        </h1>
-        <p className="text-xs text-slate-500">
-          {t.subtitle}
-        </p>
-      </div>
+    <AuthShell title={t.title} subtitle={t.subtitle} mode="login">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <FormError>{errorMsg}</FormError>
 
-      <div className="glass-panel p-6 sm:p-8 space-y-5">
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-coast-50 text-coast-800 border border-coast-200 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-coast-500 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <Field
+          label={t.email}
+          icon={Mail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="vous@exemple.ci"
+          required
+        />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="label-text">{t.email}</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre.email@exemple.ci"
-                required
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
+        <PasswordField
+          label={t.password}
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          required
+          aside={
+            <Link href="/mot-de-passe-oublie" className="text-[13px] text-brand-700 hover:underline">
+              {t.forgot}
+            </Link>
+          }
+        />
 
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="label-text mb-0">{t.password}</label>
-              <Link
-                href="/mot-de-passe-oublie"
-                className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+        <button type="submit" disabled={isLoading} className="btn-primary w-full py-3.5 rounded-xl text-[15px]">
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : t.submit}
+        </button>
+      </form>
+
+      {showDemo && (
+        <div className="pt-5 border-t border-slate-200/80 space-y-2.5">
+          <p className="text-[13px] text-slate-500">{t.demoAccounts}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map((demo) => (
+              <button
+                key={demo.email}
+                type="button"
+                onClick={() => {
+                  setEmail(demo.email);
+                  setPassword('MotDePasse2026!');
+                }}
+                className="flex flex-col items-center gap-1.5 py-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 hover:border-brand-600 hover:text-brand-800 transition-colors"
               >
-                {t.forgot}
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="input-field pl-9"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="btn-primary w-full py-3 text-sm"
-          >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t.submit}
-          </button>
-        </form>
-
-        {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === 'true') && (
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <span className="text-[11px] font-bold text-slate-500 block uppercase tracking-wider">
-            {t.demoAccounts}
-          </span>
-          <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-            <button
-              type="button"
-              onClick={() => setDemoAccount('voyageur@example.ci')}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
-            >
-              🧳 Voyageur
-            </button>
-            <button
-              type="button"
-              onClick={() => setDemoAccount('proprietaire@example.ci')}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
-            >
-              🏠 Propriétaire
-            </button>
-            <button
-              type="button"
-              onClick={() => setDemoAccount('agence@riviera-conciergerie.ci')}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-brand-50 hover:text-brand-700 text-left font-medium transition-colors border border-slate-200 dark:border-slate-700"
-            >
-              🏢 Agence
-            </button>
+                <demo.icon className="w-4 h-4 text-slate-400" strokeWidth={1.75} aria-hidden />
+                {demo.label}
+              </button>
+            ))}
           </div>
         </div>
-        )}
-
-        <div className="text-center pt-2 text-xs text-slate-500">
-          {t.noAccount}{' '}
-          <Link href="/inscription" className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
-            {t.createAccount}
-          </Link>
-        </div>
-      </div>
-    </div>
+      )}
+    </AuthShell>
   );
 }
 

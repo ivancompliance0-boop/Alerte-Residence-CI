@@ -4,8 +4,8 @@
   "description": "Marketplace de réservation de résidences meublées vérifiées en Côte d'Ivoire",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#064e3b",
-  "theme_color": "#059669",
+  "background_color": "#FBF9F4",
+  "theme_color": "#ffffff",
   "orientation": "portrait-primary",
   "icons": [
     {

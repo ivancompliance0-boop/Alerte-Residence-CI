@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import clsx from 'clsx';
-import { Search, Ban, RotateCcw } from 'lucide-react';
-import { UserRole, SubscriptionPlan } from '@alerte-residence/shared';
+import { Ban, RotateCcw, Users } from 'lucide-react';
+import { AgencyRole, SubscriptionPlan, UserRole } from '@alerte-residence/shared';
 import { api } from '../../../lib/api';
 import { ROLE_LABELS, formatDate, planLabel } from '../../../lib/format';
-import { PageHeader, Loading, Empty, ErrorBox } from '../../../components/ui';
+import { Avatar, Chips, ConfirmSheet, Empty, ErrorBox, Loading, PageHeader, Pagination, SearchBox, StatusPill, type ChipOption } from '../../../components/ui';
+import { useToast } from '../../../components/Toast';
 
 interface ManagedUser {
   id: string;
@@ -15,7 +15,7 @@ interface ManagedUser {
   phone: string | null;
   role: UserRole;
   commune: string | null;
-  agencyRole: 'manager' | 'staff' | null;
+  agencyRole: AgencyRole | null;
   organization: { id: string; name: string } | null;
   subscriptionPlan: SubscriptionPlan | null;
   entitledUntil: string | null;
@@ -23,88 +23,110 @@ interface ManagedUser {
   createdAt: string;
 }
 
-interface Page<T> {
-  items: T[];
+interface UsersPage {
+  items: ManagedUser[];
   total: number;
   page: number;
   totalPages: number;
 }
 
-const ROLE_FILTERS: { value: UserRole | ''; label: string }[] = [
-  { value: '', label: 'Tous' },
+type RoleFilter = 'all' | UserRole.TRAVELER | UserRole.OWNER | UserRole.AGENCY_STAFF;
+
+const FILTERS: ChipOption<RoleFilter>[] = [
+  { value: 'all', label: 'Tous' },
   { value: UserRole.TRAVELER, label: 'Voyageurs' },
   { value: UserRole.OWNER, label: 'Propriétaires' },
   { value: UserRole.AGENCY_STAFF, label: 'Agences' },
 ];
 
+const typeLabel = (u: ManagedUser) => u.organization?.name ?? ROLE_LABELS[u.role] ?? u.role;
+
+function Plan({ user }: { user: ManagedUser }) {
+  if (user.role === UserRole.TRAVELER) return <span className="text-slate-400">—</span>;
+  return (
+    <>
+      <span className="text-slate-900">{planLabel(user.subscriptionPlan)}</span>
+      {user.subscriptionPlan && user.entitledUntil && <span className="block text-xs text-slate-500">jusqu&apos;au {formatDate(user.entitledUntil)}</span>}
+    </>
+  );
+}
+
 export default function UtilisateursPage() {
-  const [role, setRole] = useState<UserRole | ''>('');
-  const [search, setSearch] = useState('');
+  const notify = useToast();
+  const [role, setRole] = useState<RoleFilter>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<Page<ManagedUser> | null>(null);
+  const [data, setData] = useState<UsersPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [target, setTarget] = useState<ManagedUser | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
+  useEffect(() => {
     const params = new URLSearchParams({ page: String(page) });
-    if (role) params.set('role', role);
+    if (role !== 'all') params.set('role', role);
     if (query) params.set('q', query);
-    setData(null);
+    let cancelled = false;
     setError(null);
-    api<Page<ManagedUser>>(`/backoffice/users?${params}`)
-      .then(setData)
-      .catch((e) => setError(e.message));
-  }, [page, role, query]);
+    api<UsersPage>(`/backoffice/users?${params}`)
+      .then((res) => !cancelled && setData(res))
+      .catch((e) => !cancelled && setError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [role, query, page]);
 
-  useEffect(load, [load]);
+  const search = useCallback((q: string) => {
+    setQuery(q);
+    setPage(1);
+  }, []);
 
-  const toggleSuspension = async (user: ManagedUser) => {
-    const suspend = !user.suspendedAt;
-    if (suspend && !confirm(`Suspendre le compte de ${user.fullName} ? Toutes ses sessions seront fermées.`)) return;
-    setBusyId(user.id);
+  const confirm = async () => {
+    if (!target) return;
+    const suspend = !target.suspendedAt;
+    setBusy(true);
     try {
-      const updated = await api<ManagedUser>(`/backoffice/users/${user.id}/suspension`, {
+      const updated = await api<ManagedUser>(`/backoffice/users/${target.id}/suspension`, {
         method: 'PATCH',
         body: JSON.stringify({ suspended: suspend }),
       });
       setData((prev) => prev && { ...prev, items: prev.items.map((u) => (u.id === updated.id ? updated : u)) });
+      notify(suspend ? `Compte de ${target.fullName} suspendu` : `Compte de ${target.fullName} réactivé`);
+      setTarget(null);
     } catch (e: any) {
-      alert(e.message || 'Action impossible.');
+      notify(e.message || 'Action impossible.', 'error');
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
+  const action = (u: ManagedUser, className = '') =>
+    u.suspendedAt ? (
+      <button type="button" onClick={() => setTarget(u)} className={`btn-secondary btn-sm ${className}`}>
+        <RotateCcw className="w-3.5 h-3.5" aria-hidden /> Réactiver
+      </button>
+    ) : (
+      <button type="button" onClick={() => setTarget(u)} className={`btn-danger btn-sm ${className}`}>
+        <Ban className="w-3.5 h-3.5" aria-hidden /> Suspendre
+      </button>
+    );
+
+  const status = (u: ManagedUser) => (u.suspendedAt ? <StatusPill tone="red">Suspendu</StatusPill> : <StatusPill tone="green">Actif</StatusPill>);
+
   return (
     <>
-      <PageHeader title="Utilisateurs" subtitle="Voyageurs, propriétaires et agences — formule en cours et statut du compte" />
+      <PageHeader title="Utilisateurs" subtitle="Voyageurs, propriétaires et membres d'agence" />
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        {ROLE_FILTERS.map((f) => (
-          <button
-            key={f.value || 'all'}
-            type="button"
-            onClick={() => {
-              setRole(f.value);
-              setPage(1);
-            }}
-            className={clsx('px-3 py-1.5 rounded-full text-xs font-bold border', role === f.value ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50')}
-          >
-            {f.label}
-          </button>
-        ))}
-        <form
-          className="relative ml-auto w-full sm:w-72"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setQuery(search.trim());
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+        <SearchBox onSearch={search} placeholder="Nom, e-mail ou agence" className="lg:order-2 lg:ml-auto lg:w-80" />
+        <Chips
+          label="Type de compte"
+          options={FILTERS}
+          value={role}
+          onChange={(value) => {
+            setRole(value);
             setPage(1);
           }}
-        >
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom, email ou agence" className="input-field pl-9" />
-        </form>
+        />
       </div>
 
       {error ? (
@@ -112,81 +134,106 @@ export default function UtilisateursPage() {
       ) : !data ? (
         <Loading />
       ) : data.items.length === 0 ? (
-        <Empty>Aucun compte ne correspond.</Empty>
+        <Empty icon={Users} title="Aucun compte trouvé">
+          {query ? 'Essayez un autre nom ou une autre adresse.' : undefined}
+        </Empty>
       ) : (
         <>
-          <div className="card overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+          {/* Ordinateur : tableau */}
+          <div className="hidden lg:block card overflow-hidden">
+            <table className="w-full">
+              <thead className="border-b border-slate-200/80 bg-sand-50/60">
                 <tr>
-                  <th className="px-4 py-3">Compte</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Formule</th>
-                  <th className="px-4 py-3">Inscription</th>
-                  <th className="px-4 py-3 text-right">Statut</th>
+                  <th className="th">Compte</th>
+                  <th className="th">Type</th>
+                  <th className="th">Formule</th>
+                  <th className="th">Inscription</th>
+                  <th className="th">Statut</th>
+                  <th className="th" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.items.map((u) => (
-                  <tr key={u.id} className={clsx(u.suspendedAt && 'bg-coast-50/40')}>
-                    <td className="px-4 py-3">
-                      <p className="font-bold text-slate-900">{u.fullName}</p>
-                      <p className="text-xs text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs">
-                      <p className="font-semibold">{ROLE_LABELS[u.role]}</p>
-                      {u.organization && (
-                        <p className="text-slate-500">
-                          {u.organization.name} · {u.agencyRole === 'manager' ? 'Manager' : 'Membre'}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs">
-                      {u.role === UserRole.TRAVELER ? (
-                        <span className="text-slate-400">—</span>
-                      ) : (
-                        <>
-                          <p className="font-semibold">{planLabel(u.subscriptionPlan)}</p>
-                          {u.entitledUntil && <p className="text-slate-500">jusqu&apos;au {formatDate(u.entitledUntil)}</p>}
-                        </>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{formatDate(u.createdAt)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {u.suspendedAt ? (
-                          <span className="badge bg-coast-100 text-coast-700">Suspendu</span>
-                        ) : (
-                          <span className="badge bg-brand-50 text-brand-700">Actif</span>
-                        )}
-                        <button type="button" disabled={busyId === u.id} onClick={() => toggleSuspension(u)} className={u.suspendedAt ? 'btn-secondary !px-3 !py-1.5 !text-xs' : 'btn-danger'}>
-                          {u.suspendedAt ? <RotateCcw className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
-                          {u.suspendedAt ? 'Réactiver' : 'Suspendre'}
-                        </button>
+                  <tr key={u.id} className="hover:bg-sand-50/50 transition-colors">
+                    <td className="td">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={u.fullName} />
+                        <div className="min-w-0">
+                          <p className="text-slate-900 truncate max-w-[16rem]">{u.fullName}</p>
+                          <p className="text-xs text-slate-500 truncate max-w-[16rem]">{[u.email, u.phone].filter(Boolean).join(' · ')}</p>
+                        </div>
                       </div>
                     </td>
+                    <td className="td">
+                      <span className="text-slate-900">{ROLE_LABELS[u.role] ?? u.role}</span>
+                      {u.organization && <span className="block text-xs text-slate-500">{u.organization.name}</span>}
+                    </td>
+                    <td className="td">
+                      <Plan user={u} />
+                    </td>
+                    <td className="td text-slate-500 whitespace-nowrap">{formatDate(u.createdAt)}</td>
+                    <td className="td">{status(u)}</td>
+                    <td className="td text-right">{action(u)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="flex items-center justify-between mt-4 text-xs text-slate-500">
-            <span>{data.total} compte(s)</span>
-            <div className="flex gap-2">
-              <button type="button" className="btn-secondary !py-1.5" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                Précédent
-              </button>
-              <span className="self-center">
-                Page {data.page} / {Math.max(data.totalPages, 1)}
-              </span>
-              <button type="button" className="btn-secondary !py-1.5" disabled={page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
-                Suivant
-              </button>
-            </div>
-          </div>
+          {/* Téléphone : une carte par compte, l'action toujours sous le pouce */}
+          <ul className="lg:hidden space-y-3">
+            {data.items.map((u) => (
+              <li key={u.id} className="card p-4">
+                <div className="flex items-start gap-3">
+                  <Avatar name={u.fullName} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] text-slate-900 truncate">{u.fullName}</p>
+                    <p className="text-xs text-slate-500 truncate">{u.email}</p>
+                    {u.phone && <p className="text-xs text-slate-500">{u.phone}</p>}
+                  </div>
+                  {status(u)}
+                </div>
+                <div className="mt-3.5 pt-3.5 border-t border-slate-100 flex items-center gap-3">
+                  <p className="min-w-0 flex-1 text-[13px] text-slate-600 truncate">
+                    {typeLabel(u)}
+                    {u.role !== UserRole.TRAVELER && <span className="text-slate-400"> · {planLabel(u.subscriptionPlan)}</span>}
+                  </p>
+                  {action(u, 'shrink-0')}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <Pagination page={data.page} totalPages={data.totalPages} total={data.total} unit={['compte', 'comptes']} onPage={setPage} />
         </>
       )}
+
+      <ConfirmSheet
+        open={!!target}
+        onClose={() => setTarget(null)}
+        title={target?.suspendedAt ? 'Réactiver ce compte ?' : 'Suspendre ce compte ?'}
+        confirmLabel={target?.suspendedAt ? 'Réactiver' : 'Suspendre'}
+        danger={!target?.suspendedAt}
+        busy={busy}
+        onConfirm={confirm}
+      >
+        {target && (
+          <>
+            <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-sand-50 border border-sand-200/70">
+              <Avatar name={target.fullName} className="bg-white" />
+              <div className="min-w-0">
+                <p className="text-sm text-slate-900 truncate">{target.fullName}</p>
+                <p className="text-xs text-slate-500 truncate">{target.email}</p>
+              </div>
+            </div>
+            <p>
+              {target.suspendedAt
+                ? 'La personne pourra de nouveau se connecter au site.'
+                : 'La personne est déconnectée tout de suite et ne peut plus se connecter. Vous pourrez réactiver le compte à tout moment.'}
+            </p>
+          </>
+        )}
+      </ConfirmSheet>
     </>
   );
 }

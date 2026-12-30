@@ -12,6 +12,8 @@ import {
   ForgotPasswordDto,
   ResetPasswordSchema,
   ResetPasswordDto,
+  ChangePasswordSchema,
+  ChangePasswordDto,
 } from '@alerte-residence/shared';
 
 @Controller('auth')
@@ -66,6 +68,17 @@ export class AuthController {
   async resetPassword(@Body(new ZodValidationPipe(ResetPasswordSchema)) dto: ResetPasswordDto, @Req() req: Request) {
     const ip = req.ip || req.socket.remoteAddress;
     return this.authService.resetPassword(dto, ip);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @Body(new ZodValidationPipe(ChangePasswordSchema)) dto: ChangePasswordDto,
+    @CurrentUser() user: any,
+    @Req() req: Request,
+  ) {
+    const ip = req.ip || req.socket.remoteAddress;
+    return this.authService.changePassword(user.id, dto, ip, req.headers['user-agent']);
   }
 
   @Get('me')

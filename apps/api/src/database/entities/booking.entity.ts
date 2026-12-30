@@ -35,6 +35,10 @@ export class Booking {
   @JoinColumn({ name: 'guestUserId' })
   guestUser!: User;
 
+  /** Numéro auquel l'hôte peut joindre le voyageur pour cette demande. */
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  guestPhone?: string | null;
+
   @Column({ type: 'date' })
   checkInDate!: string;
 
@@ -56,7 +60,7 @@ export class Booking {
   @Column({ type: 'int' })
   totalAmountCfa!: number;
 
-  @Column({ type: 'enum', enum: BookingStatus, default: BookingStatus.PENDING_PAYMENT })
+  @Column({ type: 'enum', enum: BookingStatus, default: BookingStatus.PENDING })
   status!: BookingStatus;
 
   @Column({ type: 'varchar', length: 500, nullable: true })

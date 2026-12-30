@@ -14,7 +14,7 @@ Alerte Résidence 360 combine une double offre de valeur :
    - Recherche intuitive par ville et commune (Cocody, Marcory, Plateau, Yopougon, Assinie, Grand-Bassam, etc.).
    - Filtrage en temps réel selon les dates d'arrivée/départ, le budget et les équipements.
    - **Disponibilité vérifiée**, tarification claire sans frais cachés, photos certifiées et **Score de Confiance**.
-   - Parcours de réservation simplifié avec paiement sécurisé (Mobile Money : Wave CI, Orange Money, MTN MoMo, Moov Money et Carte Bancaire).
+   - **Mise en relation directe** : le voyageur envoie une demande de réservation sans paiement en ligne, l'hôte l'accepte ou la refuse, chacun reçoit les coordonnées de l'autre et le séjour se règle directement entre eux.
 
 2. **Espace SaaS pour Propriétaires, Gérants & Conciergeries** :
    - Tableau de bord centralisé pour piloter les annonces, calendriers et plannings.
@@ -40,7 +40,7 @@ Publier jusqu'à 3 annonces est gratuit (**Offre départ**) ; au-delà, un abonn
 
 | Formule | Prix / mois | Annonces | Avantages clés |
 | :--- | :--- | :--- | :--- |
-| **Offre départ** | Gratuit | 3 | Réservations, paiement Mobile Money |
+| **Offre départ** | Gratuit | 3 | Demandes de réservation, contact direct avec les voyageurs |
 | **Offre Pro** | 10 000 FCFA | 5 | + Gestion des disponibilités |
 | **Pro Argent** | 25 000 FCFA | 15 | + Chat intégré, tableau de bord, export CSV, gestion d'équipe agence |
 | **Pro Golden** | 45 000 FCFA | 30 | + Gestion multi-propriétaires, rapport de suivi automatisé hebdomadaire |
@@ -69,9 +69,9 @@ Une annonce peut en plus être **mise en avant** temporairement, indépendamment
 | Brique | Technologie | Rôle |
 | :--- | :--- | :--- |
 | **Frontend Web & PWA** | Next.js 14 App Router, Tailwind CSS, Leaflet, IndexedDB `idb` | Marketplace fluide, PWA Offline-First, réservation mobile |
-| **Backend API** | NestJS 10, TypeORM, REST Idempotente (`@Idempotent`), BullMQ | Moteur de réservation, gestion de disponibilité, paiement |
+| **Backend API** | NestJS 10, TypeORM, REST Idempotente (`@Idempotent`), BullMQ | Demandes de réservation, gestion de disponibilité, abonnements |
 | **Base de Données & SIG** | PostgreSQL 16 + extension **PostGIS** | Index spatial GiST, géocodage et calculs de proximité |
-| **Paiements Locaux** | CinetPay (Wave, Orange, MTN, Moov, Visa/Mastercard) + Sandbox | Paiement instantané et sécurisé UEMOA |
+| **Paiements Locaux** | CinetPay (Wave, Orange, MTN, Moov, Visa/Mastercard) + Sandbox | Paiement des abonnements et mises en avant (le séjour se règle entre voyageur et hôte) |
 | **Stockage Médias** | Supabase Storage (S3) / Stockage local | Fiches photos haute résolution et attestations |
 
 ---

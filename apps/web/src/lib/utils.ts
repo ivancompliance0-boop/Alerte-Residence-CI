@@ -41,3 +41,10 @@ export function formatDateFr(dateStr?: string | null): string {
     return dateStr;
   }
 }
+
+/** Garde la destination de connexion sur le site, même après normalisation par le navigateur. */
+export function safeRedirect(target?: string | null): string {
+  if (!target?.startsWith('/') || target.startsWith('//') || target.includes('\\')) return '/';
+  if (Array.from(target).some((c) => c.charCodeAt(0) < 32)) return '/';
+  return target;
+}

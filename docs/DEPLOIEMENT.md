@@ -61,8 +61,10 @@ Utilisateur ──HTTPS──> Vercel (apps/web, Next.js PWA)
 L'administration est une application distincte (`apps/admin`), jamais liée depuis le site public.
 
 1. Créer un **second** projet Vercel sur le même dépôt, Root Directory : `apps/admin`.
-2. Variable : `NEXT_PUBLIC_API_BASE_URL` = URL Render de l'API.
+2. Variables : `NEXT_PUBLIC_API_BASE_URL` = URL Render de l'API ; `NEXT_PUBLIC_SITE_URL` = URL du site public (facultatif, affiche « Voir sur le site » sur chaque annonce).
 3. Activer *Settings → Deployment Protection → Password Protection* (ou Vercel Authentication) : second verrou avant même la page de connexion.
 4. Reporter l'URL obtenue dans `BACKOFFICE_ORIGIN` côté Render.
+
+Écrans : vue d'ensemble (chiffres clés et éléments à traiter), utilisateurs (suspension), agences, annonces (retrait du site avec motif transmis à l'hôte, rétablissement), réservations, paiements, avis à valider, messages de contact (à traiter / traités). Sur téléphone, le menu passe en barre d'onglets en bas de l'écran.
 
 L'application envoie `X-Robots-Tag: noindex`, un `robots.txt` qui interdit tout, et n'accepte que les comptes internes (`/auth/backoffice/login`) ; le site public les refuse.

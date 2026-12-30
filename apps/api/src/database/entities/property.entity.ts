@@ -71,6 +71,13 @@ export class Property {
   @Column({ type: 'float', default: 0 })
   trustScore!: number;
 
+  /** Renseigné quand l'équipe retire l'annonce : l'hôte ne peut alors plus la republier lui-même. */
+  @Column({ type: 'timestamptz', nullable: true })
+  moderatedAt?: Date | null;
+
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  moderationReason?: string | null;
+
   @Column({ type: 'uuid' })
   ownerId!: string;
 

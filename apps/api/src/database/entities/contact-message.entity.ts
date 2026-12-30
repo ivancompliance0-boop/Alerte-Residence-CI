@@ -17,6 +17,10 @@ export class ContactMessage {
   @Column({ type: 'text' })
   message!: string;
 
+  /** Date à laquelle l'équipe a marqué le message comme traité. */
+  @Column({ type: 'timestamptz', nullable: true })
+  handledAt?: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }
